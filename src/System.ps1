@@ -60,6 +60,18 @@ function ChangeUpdateMode($key){
     }
     Log 'Đăng nhập lại hoặc khởi động lại để Windows nạp chính sách.'
 }
+function Set-SetupUac {
+    if(!$tech -or $mode -ne 'install' -or $req.ConfirmedSetup -ne $true){throw 'Thiếu xác nhận Setup 1 chạm của kỹ thuật viên.'}
+    if((Get-CimInstance Win32_ComputerSystem).PartOfDomain -ne $false){throw 'Không đổi UAC trên máy thuộc miền hoặc chưa xác định được trạng thái miền.'}
+    $policy='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+    $current=Get-ItemPropertyValue -LiteralPath $policy -Name EnableLUA
+    if($current -eq 0){Log 'UAC đã được cấu hình tắt.';return}
+    if($current -ne 1){throw 'Không xác định được cấu hình UAC.'}
+    Set-ItemProperty -LiteralPath $policy -Name EnableLUA -Value 0 -Type DWord
+    if((Get-ItemPropertyValue -LiteralPath $policy -Name EnableLUA) -ne 0){throw 'Không lưu được cấu hình UAC.'}
+    Log 'Đã lưu cấu hình tắt UAC. Có hiệu lực sau khi khởi động lại.'
+    RestartNeeded
+}
 function LocalSetup($key){
     $explorer='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer'
     $advanced="$explorer\Advanced"
@@ -195,6 +207,7 @@ function LocalSetup($key){
         '^restore$'{Checkpoint-Computer -Description 'WinKit HB' -RestorePointType MODIFY_SETTINGS;break}
         '^wu(on|off|manual)$'{ChangeUpdateMode $key;break}
         '^disksettings$'{Start-Process "$env:windir\System32\control.exe" -ArgumentList '/name Microsoft.BitLockerDriveEncryption';Warn 'Kiểm tra và quyết định tại bảng điều khiển BitLocker.';break}
+        '^setupUac$'{Set-SetupUac;break}
         '^uacsettings$'{Start-Process "$env:windir\System32\UserAccountControlSettings.exe";Warn 'Xác nhận trong cửa sổ UAC.';break}
         '^defender$'{Start-Process 'windowsdefender://threat/';Warn 'Xác nhận trong Bảo mật Windows.';break}
         '^(info|disk|battery|connect|license|pending|checksecurity)$'{DeviceInfo $key;break}

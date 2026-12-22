@@ -37,7 +37,7 @@ partial class MainWindow {
             if(File.Exists(stateFile)){
                 lines.AddRange(File.ReadAllLines(stateFile));File.Delete(stateFile);
             }
-            var checks=jobs.Where(j=>new[]{"rescan","pending","connect","info"}.Contains(j.Id)).ToArray();
+            var checks=jobs.Where(j=>new[]{"rescan","pending","connect","info","checksecurity"}.Contains(j.Id)).ToArray();
             Start(checks,"install",false);
         }
     }
@@ -71,6 +71,7 @@ partial class MainWindow {
         if(new[]{"share","lan","map"}.Any(Has)&&!((string)opts["Share"]).StartsWith(@"\\")){Alert(@"Điền đường dẫn \\máy-chủ\tên-chia-sẻ đáng tin cậy.");return;}
         if(install&&Has("office")&&string.IsNullOrEmpty((string)opts["Iso"])&&((string)opts["Year"]=="2016"&&(string)opts["Edition"]=="Volume")){Alert("Office 2016 Volume cần ISO. Với bộ Retail hãy chọn Retail.");return;}
         string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
+        if(Has("setupUac"))notice+="\nTắt UAC cho toàn máy sau khi khởi động lại. Ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Chỉ xác nhận khi chủ máy đồng ý. Giữ nguyên BitLocker.";
         if(Has("queue"))notice+="\nHủy toàn bộ lệnh chờ của "+opts["Printer"]+".";
         if(Has("wuoff"))notice+="\nTắt cập nhật tự động làm tăng nguy cơ bỏ sót bản vá.";
         if(Has("name"))notice+="\nTên hiển thị của "+Environment.UserName+" sẽ là Máy Tính HB.";
@@ -82,24 +83,25 @@ partial class MainWindow {
         var dialog=new Window{Title="Xác nhận • "+which.Length+" tác vụ",Owner=this,Width=600,Height=Math.Min(610,SystemParameters.WorkArea.Height-35),Background=B(wash),WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var body=new DockPanel{Margin=new Thickness(20)};dialog.Content=body;
         var buttons=Add(body,Stack(true),Dock.Bottom);buttons.Margin=M(0,12);
-        Add(buttons,Btn(install?"Xác nhận chạy":"Tải về kho",()=>dialog.DialogResult=true,"primary"));
+        Add(buttons,Btn(Has("setupUac")?"Chạy và tắt UAC":install?"Xác nhận chạy":"Tải về kho",()=>dialog.DialogResult=true,"primary"));
         Add(buttons,Btn("Quay lại",()=>dialog.Close()));
         Add(buttons,Btn("Chạy thử không thay đổi",()=>{mode="preview";dialog.DialogResult=true;},"link"));
         Add(body,Box(Txt(notice,14,ink),pale,9,12),Dock.Top).Margin=M(0,0,0,12);
         Add(body,new TextBox{Text=Describe(which),IsReadOnly=true,Padding=new Thickness(12),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,TextWrapping=TextWrapping.Wrap,FontSize=14});
         if(dialog.ShowDialog()!=true)return;
-        Start(which,mode,restart&&mode=="install");
+        Start(which,mode,restart&&mode=="install",Tech&&Admin&&Page=="home"&&Has("setupUac")&&mode=="install");
     }
     void Note(string msg){
         var entry=DateTime.Now.ToString("HH:mm:ss")+"   "+msg.Trim();
         lines.Add(entry);
         if(Page=="log"&&logBox!=null){logBox.AppendText(entry+Environment.NewLine);logBox.ScrollToEnd();}
     }
-    void Start(Job[] which,string mode,bool restart){
+    void Start(Job[] which,string mode,bool restart,bool confirmedSetup=false){
         if(Page!="log")previous=Page;
         running=which;finished=0;statuses.Clear();taskName="Chuẩn bị";lastMode=mode;allowRestart=restart;
         control=Control();messages.ClearQueue();
         var req=Request(which,mode);
+        req["ConfirmedSetup"]=confirmedSetup;
         busy=true;Render("log");
         Note("── "+DateTime.Now.ToString("dd/MM/yyyy")+" · "+(mode=="preview"?"CHẠY THỬ":mode=="install"?"THỰC HIỆN":"TẢI KHO")+" · "+running.Length+" tác vụ ──");
         var instance=control;
@@ -161,7 +163,7 @@ partial class MainWindow {
         if(busy)Add(footer,Btn("Dừng sau bước này",()=>{control["Cancel"]=true;Note("Đang chờ dừng an toàn…");},"primary"),Dock.Right);
         else{
             Add(footer,Btn("Trang chính",()=>Render("home"),"primary"),Dock.Right);
-            var retry=running.Where(j=>!statuses.ContainsKey(j.Id)||statuses[j.Id]!="done").ToArray();
+            var retry=running.Where(j=>j.Id!="setupUac"&&(!statuses.ContainsKey(j.Id)||statuses[j.Id]!="done")).ToArray();
             if(retry.Length>0)Add(footer,Btn("Thử lại mục lỗi",()=>{if(lastMode=="preview")Start(retry,"preview",false);else Confirm(retry,lastMode);}),Dock.Right);
             if(previous!="home")Add(footer,Btn("Quay lại",()=>Render(previous)),Dock.Right);
         }

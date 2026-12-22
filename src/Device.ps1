@@ -167,11 +167,27 @@ function DeviceInfo($key){
             }
         }
         'checksecurity'{
-            $mp=Get-MpComputerStatus -ErrorAction Ignore
+            $mp=if(Get-Command Get-MpComputerStatus -ErrorAction Ignore){Get-MpComputerStatus -ErrorAction Ignore}
             if($mp){Log "Defender • bảo vệ thời gian thực $($mp.RealTimeProtectionEnabled)"}else{Log 'Không đọc được trạng thái Defender.'}
-            Log "UAC • $((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA)"
-            $bl=Get-BitLockerVolume -MountPoint $env:SystemDrive
-            Log "BitLocker $env:SystemDrive • $($bl.VolumeStatus) • $($bl.ProtectionStatus)"
+            switch((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA){
+                0 {Log 'Cấu hình UAC • Tắt'}
+                1 {Log 'Cấu hình UAC • Bật'}
+                default {Warn 'Chưa đọc được cấu hình UAC.'}
+            }
+            try{
+                $bl=Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
+                $label="BitLocker $env:SystemDrive"
+                switch([string]$bl.VolumeStatus){
+                    'FullyDecrypted' {Log "$label • Đã giải mã hoàn toàn"}
+                    'DecryptionInProgress' {Warn "$label • Đang giải mã, còn $($bl.EncryptionPercentage)% dữ liệu mã hóa"}
+                    'DecryptionPaused' {Warn "$label • Đã tạm dừng giải mã"}
+                    'FullyEncrypted' {
+                        if([string]$bl.ProtectionStatus -eq 'Off'){Warn "$label • Ổ vẫn mã hóa, bảo vệ đang tắt"}
+                        else{Log "$label • Đã mã hóa, bảo vệ $($bl.ProtectionStatus)"}
+                    }
+                    default {Warn "$label • $($bl.VolumeStatus) • $($bl.ProtectionStatus)"}
+                }
+            }catch{Warn "Chưa đọc được BitLocker $env:SystemDrive • $($_.Exception.Message)"}
         }
         'pending'{
             if((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')){RestartNeeded}

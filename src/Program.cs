@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.2")]
+[assembly: AssemblyVersion("1.0.0.3")]
 
 namespace HB {
 internal sealed class Job {
@@ -123,8 +123,12 @@ partial class MainWindow:Window {
     Job[] JobsFor(string page){
         if(page=="log")return new Job[0];
         var js=jobs.Where(j=>page=="cache"?j.Cache&&j.Download:j.Selected&&(page=="home"?groupOrder.Contains(j.Group):j.Group==page)).ToList();
-        if(page=="home"&&Tech&&leave&&js.Count>0)js.Add(client);
-        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="rescan"?99:j.Id=="client"?100:0).ToArray();
+        if(page=="home"&&Tech&&js.Any(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id))){
+            js.RemoveAll(j=>j.Id=="uacsettings");
+            if(leave)js.Add(client);
+            js.Add(new Job("setupUac","Tắt UAC sau khi khởi động lại","setup"));
+        }
+        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="rescan"?99:j.Id=="client"?100:j.Id=="setupUac"?101:0).ToArray();
     }
     Hashtable Request(Job[] js,string mode){
         var o=(Hashtable)opts.Clone();
@@ -156,7 +160,9 @@ partial class MainWindow:Window {
                     window.Render(p);window.Measure(new Size(1230,810));window.Arrange(new Rect(0,0,1230,810));window.UpdateLayout();
                     output.Add("UI "+p);
                 }
-                var all=window.jobs.Where(j=>Tech||j.Id!="client").ToArray();
+                var setup=window.JobsFor("home");
+                if(setup.Count(j=>j.Id=="setupUac")!=(Tech?1:0)||(Tech&&setup.Last().Id!="setupUac")||window.JobsFor("system").Any(j=>j.Id=="setupUac"))throw new Exception("Sai phạm vi Setup");
+                var all=window.jobs.Where(j=>Tech||j.Id!="client").Concat(setup.Where(j=>j.Id=="setupUac")).ToArray();
                 var ctrl=Control();
                 string error=RunEngine(window.Request(all,"preview"),ctrl,window.messages);
                 output.Add("preview "+all.Length+" • ok "+window.messages.Count(m=>m.StartsWith("done|")));
