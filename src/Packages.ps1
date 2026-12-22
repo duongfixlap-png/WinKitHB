@@ -115,8 +115,64 @@ function GetPackage($p,[bool]$refresh=$false){
     }
     return $copy
 }
+function Get-WinRARPaths {
+    "$env:ProgramFiles\WinRAR\WinRAR.exe"
+    "$([Environment]::GetFolderPath('ProgramFilesX86'))\WinRAR\WinRAR.exe"
+    "$env:LOCALAPPDATA\Programs\WinRAR\WinRAR.exe"
+    foreach($hive in 'HKLM:\SOFTWARE','HKLM:\SOFTWARE\WOW6432Node','HKCU:\SOFTWARE'){
+        $cv="$hive\Microsoft\Windows\CurrentVersion"
+        $key=Get-Item -LiteralPath "$cv\App Paths\WinRAR.exe" -ErrorAction Ignore
+        if($key){try{([string]$key.GetValue('')).Trim('"')}finally{$key.Dispose()}}
+        foreach($name in 'WinRAR archiver','WinRAR'){
+            $entry=Get-ItemProperty -LiteralPath "$cv\Uninstall\$name" -ErrorAction Ignore
+            if($entry.InstallLocation){([string]$entry.InstallLocation).Trim('"').TrimEnd('\')+'\WinRAR.exe'}
+            if($entry.DisplayIcon){([string]$entry.DisplayIcon -replace ',\s*-?\d+$','').Trim('"')}
+        }
+    }
+}
+function Get-WinRARVersion($file){
+    $info=[Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+    if($info.ProductName -eq 'WinRAR' -and $info.FileMajorPart -gt 0){
+        return [version]::new($info.FileMajorPart,$info.FileMinorPart,$info.FileBuildPart)
+    }
+}
+function Find-WinRAR {
+    $best=$null
+    foreach($path in (Get-WinRARPaths | Select-Object -Unique)){
+        if($path -notmatch '^[a-z]:\\.*\\WinRAR\.exe$' -or ![IO.File]::Exists($path)){continue}
+        try{
+            $dir=[IO.Path]::GetDirectoryName($path)
+            if(![IO.File]::Exists("$dir\Rar.exe") -and ![IO.File]::Exists("$dir\Uninstall.exe")){continue}
+            $v=Get-WinRARVersion $path
+            if($v -and (!$best -or $v -gt $best.Version)){$best=[pscustomobject]@{Path=$path;Version=$v}}
+        }catch{continue} # Setup may still be replacing the file.
+    }
+    return $best
+}
+function Install-WinRAR($pkg){
+    if(!$pkg){throw 'Chưa có gói WinRAR.'}
+    if(!$opt.Force){
+        $existing=Find-WinRAR
+        if($existing){Log "Đã có WinRAR $($existing.Version) • $($existing.Path), bỏ qua.";return}
+    }
+    $file=GetPackage $pkg $false
+    $target=Get-WinRARVersion $file
+    if(!$target){throw 'Không đọc được phiên bản bộ cài WinRAR. Hãy cập nhật kho phần mềm.'}
+    Log "Cài WinRAR $target"
+    Exec $file '-s1'
+    for($i=0;$i -le 40;$i++){
+        if($control.Cancel){Warn 'Đã dừng kiểm tra WinRAR.';return}
+        $app=Find-WinRAR
+        if($app -and $app.Version -ge $target){Log "Đã xác nhận WinRAR $($app.Version) • $($app.Path)";return}
+        if(!$i){Log 'Đang chờ WinRAR.exe và kiểm tra phiên bản…'}
+        if($i -lt 40){Start-Sleep -Milliseconds 500}
+    }
+    if($app){Warn "Chỉ thấy WinRAR $($app.Version) tại $($app.Path). Đóng WinRAR và thử cài lại bản $target."}
+    else{Warn "Sau 20 giây chưa tìm thấy WinRAR.exe hợp lệ của bản $target. Kiểm tra thư mục Program Files\WinRAR và thử lại mục lỗi."}
+}
 function AppPresent($id){
-    $names=@{'Google.Chrome'='^Google Chrome$'; 'VNGCorp.Zalo'='^Zalo( |$)'; 'CocCoc.CocCoc'='^Cốc Cốc'; 'DucFabulous.UltraViewer'='^UltraViewer'; '7zip.7zip'='^7-Zip';'RARLab.WinRAR'='^WinRAR';'Foxit.FoxitReader'='^Foxit PDF Reader';'VideoLAN.VLC'='^VLC media player';'Zoom.Zoom'='^Zoom( Workplace)?( \(|$)';'Google.GoogleDrive'='^Google Drive';'Microsoft.EdgeWebView2Runtime'='WebView2 Runtime';'Microsoft.DotNet.DesktopRuntime.8'='Windows Desktop Runtime - 8\..*x64';'Microsoft.DotNet.DesktopRuntime.10'='Windows Desktop Runtime - 10\..*x64';'Mozilla.Firefox'='^Mozilla Firefox';'Notepad++.Notepad++'='^Notepad\+\+'}
+    if($id -eq 'RARLab.WinRAR'){return [bool](Find-WinRAR)}
+    $names=@{'Google.Chrome'='^Google Chrome$'; 'VNGCorp.Zalo'='^Zalo( |$)'; 'CocCoc.CocCoc'='^Cốc Cốc'; 'DucFabulous.UltraViewer'='^UltraViewer'; '7zip.7zip'='^7-Zip';'Foxit.FoxitReader'='^Foxit PDF Reader';'VideoLAN.VLC'='^VLC media player';'Zoom.Zoom'='^Zoom( Workplace)?( \(|$)';'Google.GoogleDrive'='^Google Drive';'Microsoft.EdgeWebView2Runtime'='WebView2 Runtime';'Microsoft.DotNet.DesktopRuntime.8'='Windows Desktop Runtime - 8\..*x64';'Microsoft.DotNet.DesktopRuntime.10'='Windows Desktop Runtime - 10\..*x64';'Mozilla.Firefox'='^Mozilla Firefox';'Notepad++.Notepad++'='^Notepad\+\+'}
     if($id -eq 'Microsoft.Teams'){return [bool](Get-AppxPackage -Name MSTeams -ErrorAction Ignore)}
     if($id -eq 'lamquangminh.EVKey'){return (Test-Path -LiteralPath "$env:LOCALAPPDATA\Programs\EVKey\EVKey64.exe")}
     if(!$names[$id]){return $null}
@@ -126,6 +182,7 @@ function AppPresent($id){
     return [bool]($script:installed -match $names[$id])
 }
 function InstallApp($id){
+    if($id -eq 'RARLab.WinRAR' -and $mode -eq 'install'){Install-WinRAR $packages[$id];return}
     InstallPackageFile $id
     if($mode -ne 'install'){return}
     $script:installed=$null
@@ -156,7 +213,7 @@ function InstallPackageFile($id){
         return
     }
     $flags=@{
-        'CocCoc.CocCoc'='/silent /install';'Foxit.FoxitReader'='/quiet';'RARLab.WinRAR'='-s1'
+        'CocCoc.CocCoc'='/silent /install';'Foxit.FoxitReader'='/quiet'
         'Google.GoogleDrive'='--silent --skip_launch_new --gsuite_shortcuts=false'
         'Microsoft.EdgeWebView2Runtime'='/silent /install';'Brave.Brave'=''
         'AnyDesk.AnyDesk'="--install $(QuotePath ("$env:ProgramFiles\AnyDesk")) --silent --create-shortcuts"

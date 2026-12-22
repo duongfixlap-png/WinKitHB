@@ -15,6 +15,8 @@ function Warn($s){}
 function GetPackage($p,$refresh){return "$work\$($p.key).$(PkgExt $p)"}
 function TrustedSetup($file,$pattern){}
 function AppPresent($id){return $true}
+function Get-WinRARVersion($file){return [version]'7.30.0'}
+function Find-WinRAR {return @{Version=[version]'7.30.0';Path='C:\Test\WinRAR.exe'}}
 function Add-AppxPackage($Path){$script:commands+="APPX $Path"}
 function Exec($file,$arguments){
     $script:commands+="$file $arguments"
