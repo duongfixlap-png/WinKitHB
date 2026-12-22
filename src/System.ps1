@@ -72,6 +72,58 @@ function Set-SetupUac {
     Log 'Đã lưu cấu hình tắt UAC. Có hiệu lực sau khi khởi động lại.'
     RestartNeeded
 }
+function Set-HBVietnamRegion {
+    $zone='SE Asia Standard Time'
+    $geo=[Globalization.RegionInfo]::new('vi-VN').GeoId
+    Set-TimeZone -Id $zone -ErrorAction Stop
+    Set-WinCultureFromLanguageListOptOut -OptOut $true -ErrorAction Stop
+    Set-Culture -CultureInfo ([Globalization.CultureInfo]::new('vi-VN',$false)) -ErrorAction Stop
+    Set-WinHomeLocation -GeoId $geo -ErrorAction Stop
+    $intl='HKCU:\Control Panel\International'
+    $formats=@{sShortDate='dd/MM/yyyy';sShortTime='HH:mm';sTimeFormat='HH:mm:ss';iTime='1';iTLZero='1'}
+    foreach($entry in $formats.GetEnumerator()){SetValue $intl $entry.Key $entry.Value 'String'}
+    $state=Get-ItemProperty -LiteralPath $intl
+    if((Get-TimeZone).Id -ne $zone -or (Get-WinHomeLocation).GeoId -ne $geo -or $state.LocaleName -ne 'vi-VN'){
+        throw 'Chưa xác minh được múi giờ, quốc gia hoặc định dạng vùng Việt Nam.'
+    }
+    foreach($entry in $formats.GetEnumerator()){
+        if($state.($entry.Key) -ne $entry.Value){throw "Windows chưa lưu định dạng $($entry.Key)."}
+    }
+    Log 'Đã xác minh Hà Nội UTC+7 • Việt Nam • vi-VN • dd/MM/yyyy • HH:mm:ss. Đăng nhập lại để các ứng dụng nhận định dạng mới.'
+}
+function Sync-HBClock {
+    $managed=(Get-CimInstance Win32_ComputerSystem).PartOfDomain -ne $false -or (Test-Path 'HKLM:\SOFTWARE\Policies\Microsoft\W32Time')
+    $svc=Get-Service -Name W32Time -ErrorAction Stop
+    if($svc.StartType -eq 'Disabled'){
+        if($managed){Warn 'Windows Time bị tắt trên máy được quản lý. Giữ nguyên chính sách.';return}
+        Set-Service -Name W32Time -StartupType Manual -ErrorAction Stop
+    }
+    $reload=$false
+    $base='HKLM:\SYSTEM\CurrentControlSet\Services\W32Time'
+    if(!$managed){
+        $client="$base\TimeProviders\NtpClient"
+        if((Get-ItemProperty -LiteralPath $client).Enabled -ne 1){SetValue $client Enabled 1;$reload=$true}
+    }
+    if($svc.Status -ne 'Running'){Start-Service -Name W32Time -ErrorAction Stop}
+    if(!$managed){
+        $cfg=Get-ItemProperty -LiteralPath "$base\Parameters"
+        if($cfg.Type -notin 'NTP','AllSync' -or [string]::IsNullOrWhiteSpace($cfg.NtpServer)){
+            Exec 'w32tm.exe' '/config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update' @(0) 1
+        }elseif($reload){Exec 'w32tm.exe' '/config /update' @(0) 1}
+    }
+    for($attempt=1;$attempt -le 3;$attempt++){
+        if($control.Cancel){Warn 'Đã dừng đồng bộ giờ.';return}
+        try{
+            Exec 'w32tm.exe' '/resync /rediscover' @(0) 1
+            Log 'Windows Time đã hoàn tất lệnh đồng bộ thời gian.'
+            return
+        }catch{
+            if($attempt -eq 3){throw "Chưa đồng bộ được giờ sau 3 lần. Kiểm tra mạng và nguồn thời gian. $($_.Exception.Message)"}
+            Log "Chưa đồng bộ được giờ ở lần $attempt. Đang chờ mạng…"
+            Start-Sleep -Seconds 4
+        }
+    }
+}
 function LocalSetup($key){
     $explorer='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer'
     $advanced="$explorer\Advanced"
@@ -218,8 +270,8 @@ function LocalSetup($key){
             if((Get-LocalUser -SID $identity.User).FullName -ne 'Máy Tính HB'){throw 'Chưa cập nhật được tên.'}
             Log 'Đã đặt tên hiển thị Máy Tính HB. Không đổi tên máy hoặc hồ sơ.';break
         }
-        '^region$'{Set-TimeZone -Id 'SE Asia Standard Time';SetValue 'HKCU:\Control Panel\International' sShortDate 'dd/MM/yyyy' String;SetValue 'HKCU:\Control Panel\International' sTimeFormat 'HH:mm:ss' String;break}
-        '^timesync$'{Start-Service W32Time;Exec 'w32tm.exe' '/resync';break}
+        '^region$'{Set-HBVietnamRegion;break}
+        '^timesync$'{Sync-HBClock;break}
         '^sticky$'{SetValue 'HKCU:\Control Panel\Accessibility\StickyKeys' Flags '506' String;break}
         '^privacy$'{SetValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' Enabled 0;SetValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' SystemPaneSuggestionsEnabled 0;break}
         '^restore$'{Checkpoint-Computer -Description 'WinKit HB' -RestorePointType MODIFY_SETTINGS;break}

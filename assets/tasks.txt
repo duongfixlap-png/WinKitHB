@@ -92,8 +92,8 @@ remove:Microsoft.YourPhone|Gỡ Phone Link|Tài khoản hiện tại.
 remove:Microsoft.Copilot|Gỡ Copilot|Ứng dụng Microsoft Copilot nếu có.
 #system|Hệ thống & bảo mật|Cấu hình cập nhật sau khi cài driver. Các thay đổi bảo mật cần xem xét ngay trong Windows.
 name|Đặt tên hiển thị “Máy Tính HB”|Chỉ tài khoản cục bộ đang dùng. Giữ nguyên tên máy, tên đăng nhập nội bộ và đường dẫn hồ sơ.|BOKG
-region|Giờ Việt Nam và định dạng ngày|UTC+7, dd/MM/yyyy, HH:mm.|BOKG
-timesync|Đồng bộ thời gian|Yêu cầu Internet và dịch vụ Windows Time.
+region|Múi giờ và vùng Việt Nam|Hà Nội UTC+7, Việt Nam, vi-VN, dd/MM/yyyy, giờ 24h. Giữ ngôn ngữ giao diện và bàn phím.|BOKG
+timesync|Tự đồng bộ giờ qua Internet|Dùng Windows Time, giữ nguồn giờ của máy thuộc miền. Cần kết nối mạng.|BOKG
 reg:NumLock|Bật NumLock|Áp dụng vào lần đăng nhập tới.|BOKG
 sticky|Tắt phím tắt Sticky Keys|Không hiện hộp thoại khi nhấn Shift năm lần.
 privacy|Giảm gợi ý và quảng cáo|Tắt mã quảng cáo và đề xuất ứng dụng.

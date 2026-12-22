@@ -20,6 +20,10 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 
 ## Bộ font và giao diện
 
+Từ 1.0.0.14, bốn cấu hình mặc định chọn **Hệ thống & bảo mật → Múi giờ và vùng Việt Nam** và **Tự đồng bộ giờ qua Internet**. WinKit đặt múi giờ Hà Nội UTC+7 cho máy, quốc gia Việt Nam và định dạng vi-VN cho tài khoản chạy tool. Ngày hiển thị dd/MM/yyyy, giờ 24 tiếng. Ngôn ngữ giao diện, bàn phím và ngôn ngữ Office giữ nguyên. Đăng nhập lại nếu ứng dụng đang mở vẫn dùng định dạng cũ.
+
+Windows Time thử đồng bộ tối đa ba lần. Trên máy cá nhân, WinKit giữ máy chủ NTP đã cấu hình nếu dùng được và đặt time.windows.com khi chưa có cấu hình NTP. Máy thuộc miền giữ nguồn thời gian của tổ chức. Với cấu hình tùy chỉnh lưu từ bản cũ, chọn thêm đồng bộ giờ rồi lưu lại.
+
 Trong **Hệ thống & bảo mật**, bốn cấu hình có sẵn chọn tắt Cortana khi Windows hỗ trợ chính sách này. Trên Home, WinKit chỉ ẩn nút. Nếu không có Cortana, WinKit ghi nhận và bỏ qua. Windows Search vẫn hoạt động.
 
 Tắt System Restore là tùy chọn riêng, mặc định bỏ chọn. WinKit chỉ gửi yêu cầu cho ổ Windows khi chưa có điểm khôi phục và người dùng xác nhận. Nếu đã có điểm khôi phục hoặc không đọc được danh sách, WinKit không tắt. Bật lại System Restore trước khi chọn tạo điểm khôi phục trong quy trình gỡ ứng dụng.
@@ -81,6 +85,7 @@ powershell.exe -NoProfile -File .\tests\Plans.ps1
 powershell.exe -NoProfile -File .\tests\OfficeMedia.ps1
 powershell.exe -NoProfile -File .\tests\Setup.ps1
 powershell.exe -NoProfile -File .\tests\Desktop.ps1
+powershell.exe -NoProfile -File .\tests\Region.ps1
 powershell.exe -NoProfile -File .\tests\Startup.ps1
 powershell.exe -NoProfile -File .\tests\Updates.ps1
 powershell.exe -NoProfile -File .\tests\Delivery.ps1 -Online
