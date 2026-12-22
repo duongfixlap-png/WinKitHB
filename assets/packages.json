@@ -1,0 +1,234 @@
+[
+  {
+    "key": "Google.Chrome",
+    "name": "Chrome",
+    "url": "https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi",
+    "sha": "530d3deb436dda7d8f83c03a86043b31023d1dff9f853000916467630a3fe6b9",
+    "version": "159.0.8154.113",
+    "type": "wix"
+  },
+  {
+    "key": "VNGCorp.Zalo",
+    "name": "Zalo PC",
+    "url": "https://res-zaloapp-aka-jpt.zdn.vn/win/ZaloSetup-26.11.12.exe",
+    "sha": "dddef07c11683561c6abe19c07bbc6202214136325d6b4b39311587a16a15eb8",
+    "version": "26.11.12",
+    "type": "nullsoft"
+  },
+  {
+    "key": "CocCoc.CocCoc",
+    "name": "Cốc Cốc",
+    "url": "https://files1.coccoc.com/browser/x64/120.0.6099.234/0A137B37-5CC3-881A-70E1-86CE2172C8D1/cmVmPXd3dy5nb29nbGUuY29t/coccoc_vi_machine.exe",
+    "sha": "9abf488b94b11c40bedc53e38f2e34804ec94a8c4783191022c85c91a6e414b7",
+    "version": "120.0.6099.234",
+    "type": "exe"
+  },
+  {
+    "key": "lamquangminh.EVKey",
+    "name": "EVKey",
+    "url": "https://github.com/lamquangminh/EVKey/releases/download/Release/EVKey.zip",
+    "sha": "836fb7d7498b8ee63ab97b01ef0f37ba008a736aefbbb33adfb427ce662c0a90",
+    "version": "6.0.5",
+    "type": "portable (zip)"
+  },
+  {
+    "key": "DucFabulous.UltraViewer",
+    "name": "UltraViewer",
+    "url": "https://dl2.ultraviewer.net/UltraViewer_setup_6.6_en.exe",
+    "sha": "020aac79a14717e316a593155ca778dd3e253b888bf62633b174838d35df7f41",
+    "version": "6.6.124",
+    "type": "inno"
+  },
+  {
+    "key": "RARLab.WinRAR",
+    "name": "WinRAR",
+    "url": "https://www.rarlab.com/rar/winrar-x64-730.exe",
+    "sha": "fd96b506f92e06f5875734f7804ac8352058b892e547f6809f5c9946b83730b5",
+    "version": "7.30.0",
+    "type": "exe"
+  },
+  {
+    "key": "7zip.7zip",
+    "name": "7-Zip",
+    "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.msi",
+    "sha": "6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f",
+    "version": "26.06",
+    "type": "wix"
+  },
+  {
+    "key": "Foxit.FoxitReader",
+    "name": "Foxit PDF Reader",
+    "url": "https://cdn01.foxitsoftware.com/product/reader/desktop/win/2026.2.2/FoxitPDFReader202622_L10N_Setup_x64.exe",
+    "sha": "a301b9ec3813990a80a334d67c93278bdd17627d1b89ba6649412a27ba2af42e",
+    "version": "2026.2.2.39862",
+    "type": "exe"
+  },
+  {
+    "key": "VideoLAN.VLC",
+    "name": "VLC (Video Player)",
+    "url": "https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.msi",
+    "sha": "22172095ce4c2d5f5b600bb4c142d78105db29a77fa59a931941876f3b20f6d0",
+    "version": "3.0.24",
+    "type": "wix"
+  },
+  {
+    "key": "Zoom.Zoom",
+    "name": "Zoom",
+    "url": "https://zoom.us/client/7.2.5.51704/ZoomInstallerFull.msi?archType=x64",
+    "sha": "8e81e0d7dc401880c4cdfd14db8bed51308608b7aa67fa1e2ca31ccaa71cad93",
+    "version": "7.2.51704",
+    "type": "msi"
+  },
+  {
+    "key": "Google.GoogleDrive",
+    "name": "Google Drive",
+    "url": "https://dl.google.com/release2/drive-file-stream/bux2j6g5tb7fdgx6itffyjpjey_135.0.1.0/setup.exe",
+    "sha": "4484fa4b9276ce9181783aa8c74ec26bcf80dfc9477aa29f60000b7a86cbc23a",
+    "version": "135.0.1.0",
+    "type": "exe"
+  },
+  {
+    "key": "Microsoft.Teams",
+    "name": "Teams",
+    "url": "https://teamsinstaller.public.onecdn.static.microsoft/production-windows-x64/26334.1703.5459.7547/MSTeams-x64.msix",
+    "sha": "ac92373d140d218d6ef4a6f4f0e55d6cb1c08eca83ab2f2fa93fcaef428734e0",
+    "version": "26334.1703.5459.7547",
+    "type": "msix"
+  },
+  {
+    "key": "Microsoft.VCRedist.2015+.x86",
+    "name": "Visual C++ 2015-2022 32-bit",
+    "url": "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/7B0117E6E20E9E349029C000A8A2715A52CF37C15B6BB697B2908E8BC7066CDF/VC_redist.x86.exe",
+    "sha": "7b0117e6e20e9e349029c000a8a2715a52cf37c15b6bb697b2908e8bc7066cdf",
+    "version": "14.52.37029.0",
+    "type": "burn"
+  },
+  {
+    "key": "Microsoft.VCRedist.2015+.x64",
+    "name": "Visual C++ 2015-2022 64-bit",
+    "url": "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe",
+    "sha": "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9",
+    "version": "14.52.37029.0",
+    "type": "burn"
+  },
+  {
+    "key": "Microsoft.DotNet.DesktopRuntime.8",
+    "name": ".NET Desktop Runtime 8",
+    "url": "https://download.microsoft.com/download/f5126c7f-c450-4883-a6ac-db5a8625bd16/3a6bc153-80ae-4859-80d1-3f251d2485e0/windowsdesktop-runtime-8.0.34-win-x64.exe",
+    "sha": "37aa8a02acc1973ddd7e3de993a02007ccef26b48fa35b09d087fa8ab4602795",
+    "version": "8.0.34",
+    "type": "burn"
+  },
+  {
+    "key": "Microsoft.EdgeWebView2Runtime",
+    "name": "Microsoft Edge WebView2",
+    "url": "https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/d12b912b-206f-4527-a4ae-0133f69b69e6/MicrosoftEdgeWebView2RuntimeInstallerX64.exe",
+    "sha": "6cc7c2c8b4b220aac1d593aa80b1bec425933cfc5c57f2a0156409fc13580e01",
+    "version": "159.0.4402.72",
+    "type": "exe"
+  },
+  {
+    "key": "Microsoft.OfficeDeploymentTool",
+    "name": "Office Deployment Tool",
+    "url": "https://download.microsoft.com/download/6c1eeb25-cf8b-41d9-8d0d-cc1dbc032140/officedeploymenttool_20527-20150.exe",
+    "sha": "28bc762075c758b5ef841fe94487565168deeed59f78ded5d5dfdfb08a9e827a",
+    "version": "16.0.20527.20150",
+    "type": "exe"
+  },
+  {
+    "key": "Mozilla.Firefox",
+    "name": "Firefox",
+    "url": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/162.0.2/win64/en-US/Firefox%20Setup%20162.0.2.exe",
+    "sha": "5c5920bc40f1bc130adfefa1a97ccf39153f9fac7ebcacbb40788f605a7d7b93",
+    "version": "162.0.2",
+    "type": "nullsoft"
+  },
+  {
+    "key": "Telegram.TelegramDesktop",
+    "name": "Telegram",
+    "url": "https://github.com/telegramdesktop/tdesktop/releases/download/v7.5.3/td-setup-win-x64-7.5.3.exe",
+    "sha": "3df4528ec476a548120be47b2162107e28ad15401f7d0b758252b640a5973c6c",
+    "version": "7.5.3",
+    "type": "inno"
+  },
+  {
+    "key": "Notepad++.Notepad++",
+    "name": "Notepad++",
+    "url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.x64.msi",
+    "sha": "e3b0607a092ce2604fbdac027db2c94915995e8e568ebd226f8c5493c2f61a80",
+    "version": "8.9.9.1",
+    "type": "wix"
+  },
+  {
+    "key": "geeksoftwareGmbH.PDF24Creator",
+    "name": "PDF24 Creator",
+    "url": "https://download.pdf24.org/pdf24-creator-11.36.1-x64.msi",
+    "sha": "1ac000e030e8a2dcd56e3f23a905c3b3ffdee18d1a0187472013e3d6eecb5622",
+    "version": "11.36.1",
+    "type": "wix"
+  },
+  {
+    "key": "voidtools.Everything",
+    "name": "Everything",
+    "url": "https://www.voidtools.com/Everything-1.4.1.1032.x64.msi",
+    "sha": "4e7a80885aab8566b750c56a2a2b3e7c3c1f4920bcc53777e07f5eeb9e1f7485",
+    "version": "1.4.1.1032",
+    "type": "wix"
+  },
+  {
+    "key": "AnyDesk.AnyDesk",
+    "name": "AnyDesk",
+    "url": "https://download.anydesk.com/AnyDesk.exe",
+    "sha": "12eaa51c45edd1ea95ca6808d96fe1e7e33485a90f601b5cc138226a3b222041",
+    "version": "9.8.6",
+    "type": "exe"
+  },
+  {
+    "key": "OBSProject.OBSStudio",
+    "name": "OBS Studio",
+    "url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe",
+    "sha": "700be33c01468c2a1e43820bbcc49ba914f570f0f82250022bb680fba43b2a67",
+    "version": "33.0.3",
+    "type": "nullsoft"
+  },
+  {
+    "key": "Microsoft.DotNet.DesktopRuntime.10",
+    "name": ".NET Desktop Runtime 10",
+    "url": "https://download.microsoft.com/download/91e2a7be-db21-4df0-be3e-56aa8b96af02/5fe82fec-2fb4-4a85-871a-859550d33f4c/windowsdesktop-runtime-10.0.16-win-x64.exe",
+    "sha": "cb64d47d25e65b95d9a33acacabc8742bf432db2cc687e0642765566fc3a3fd3",
+    "version": "10.0.16",
+    "type": "burn"
+  },
+  {
+    "key": "Brave.Brave",
+    "name": "Brave",
+    "url": "https://github.com/brave/brave-browser/releases/download/v1.101.67/BraveBrowserStandaloneSilentSetup.exe",
+    "sha": "6544386e14d53d54b4c029c4ce80d8c2f1eb74095df029fea5c8a1880ae6af21",
+    "version": "159.1.101.67",
+    "type": "exe"
+  },
+  {
+    "key": "CodecGuide.K-LiteCodecPack.Standard",
+    "name": "K-Lite Codec Standard",
+    "url": "https://files2.codecguide.com/K-Lite_Codec_Pack_2030_Standard.exe",
+    "sha": "ef497f7cea14e1fe0e1133e3d23318c2d05fb2b53be45ac53a8bf5bdcbcf218c",
+    "version": "20.3.0",
+    "type": "inno"
+  },
+  {
+    "key": "ShareX.ShareX",
+    "name": "ShareX (Screenshots)",
+    "url": "https://github.com/ShareX/ShareX/releases/download/v22.5.0/ShareX-22.5.0-setup-x64.exe",
+    "sha": "0ac699fde6d29c53ec135864509a7b802fa2e9004484f34165095e5a744d4c0f",
+    "version": "22.5.0",
+    "type": "inno"
+  },
+  {
+    "key": "RevoUninstaller.RevoUninstaller",
+    "name": "Revo Uninstaller",
+    "url": "https://revouninstaller.b-cdn.net/ruf275/revosetup.exe",
+    "sha": "52aee6dfef718e36e0081ee05e0e9e0f7acc0a7829d59c998fae239ebdf8ae08",
+    "version": "2.7.5",
+    "type": "inno"
+  }
+]

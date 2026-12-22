@@ -1,0 +1,180 @@
+﻿using System;
+using System.IO;
+using System.Text;
+using System.Linq;
+using System.Reflection;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Management.Automation;
+using System.Security.Principal;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Threading;
+using System.Web.Script.Serialization;
+
+[assembly: AssemblyTitle("WinKit HB")]
+[assembly: AssemblyCompany("Máy Tính Cường HB")]
+[assembly: AssemblyVersion("1.0.0.0")]
+
+namespace HB {
+internal sealed class Job {
+    public string Id,Name,Group,Desc,Defaults;
+    public bool Selected,Disabled,Cache;
+    public Job(string id,string title,string group,string desc="",string defaults=""){
+        Id=id;Name=title;Group=group;Desc=desc;Defaults=defaults;
+    }
+    public bool Download => Id.StartsWith("app:") || new[]{"office","dx","unicode"}.Contains(Id);
+}
+internal class Package { public string key{get;set;} public string name{get;set;} public string version{get;set;} public string type{get;set;} }
+internal class Plan {
+    public string[] Pick{get;set;}=new string[0];
+    public string[] Off{get;set;}=new string[0];
+    public string Year{get;set;}="2021";
+    public string Arch{get;set;}="64";
+    public string Language{get;set;}="en-us";
+    public string Edition{get;set;}="Volume";
+    public bool Leave{get;set;}=true;
+    public bool AutoKey{get;set;}=true;
+}
+partial class MainWindow:Window {
+#if TECH
+    internal static readonly bool Tech=true;
+#else
+    internal static readonly bool Tech=false;
+#endif
+    readonly static string Exe=Assembly.GetExecutingAssembly().Location;
+    readonly static string Root=Path.GetDirectoryName(Exe);
+    readonly static string Local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MayTinhCuongHB");
+    readonly static string SavePath=Path.Combine(Root,"Config","HB.json");
+    static string Read(string key){using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(key),Encoding.UTF8,true))return r.ReadToEnd();}
+    static byte[] Bytes(string key){using(var f=Assembly.GetExecutingAssembly().GetManifestResourceStream(key))using(var m=new MemoryStream()){f.CopyTo(m);return m.ToArray();}}
+    static JavaScriptSerializer Json=new JavaScriptSerializer();
+    static bool Admin=>new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+    readonly List<Job> jobs=new List<Job>();
+    readonly Dictionary<string,string[]> pages=new Dictionary<string,string[]>();
+    readonly Hashtable opts=new Hashtable(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string,string> statuses=new Dictionary<string,string>();
+    readonly ConcurrentQueue<string> messages=new ConcurrentQueue<string>();
+    readonly string[] groupOrder={"apps","office","runtime","fonts","drivers","canon","features","ui","perf","clean","system","check"};
+    readonly string[] tabs={"Cơ bản","Văn phòng","Kế toán","Gaming","Tùy chỉnh"};
+    readonly string[] groupHints={"Trình duyệt, liên lạc và tiện ích","Word, Excel, PowerPoint","Visual C++, .NET, DirectX, WebView2","Unicode, VNI và TCVN3","Windows Update · không lưu driver","Driver theo model máy in","Thành phần Windows tùy chọn","Desktop, thanh tác vụ và Explorer","Nguồn, ứng dụng và ổ SSD","Tệp tạm và ứng dụng cài sẵn","Ngày giờ, cập nhật, BitLocker và UAC","Phần cứng, driver và bản quyền"};
+    readonly string[] glyph={"\uECA5","\uE8A5","\uE8B7","\uE8D2","\uE950","\uE749","\uE782","\uE790","\uE9D9","\uE74D","\uEA18","\uE9D5"};
+    string Page="home";
+    int Profile=1;
+    bool leave=true;
+    bool autoRestart=false, busy=false;
+    string lastMode="install";
+    Job[] running=new Job[0];
+    int finished;
+    readonly List<string> lines=new List<string>();
+    readonly Job client=new Job("client","Để lại bản máy khách","client");
+    static void WriteFile(string file,string data){
+        Directory.CreateDirectory(Path.GetDirectoryName(file));
+        var tmp=file+Guid.NewGuid().ToString("N")+".tmp";
+        File.WriteAllText(tmp,data,new UTF8Encoding(true));
+        if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
+    }
+    void InitData(){
+        string group=null;
+        foreach(var row in Read("tasks.txt").Split(new[]{'\n','\r'},StringSplitOptions.RemoveEmptyEntries)){
+            var f=row.Split('|');
+            if(row[0]=='#'){group=f[0].Substring(1);pages.Add(group,f);continue;}
+            jobs.Add(new Job(f[0],f[1],group,f[2],f.Length>3?f[3]:""));
+        }
+        var pkgs=Json.Deserialize<Package[]>(Read("catalog.json"));
+        int i=jobs.FindIndex(x=>x.Group=="apps");
+        foreach(var a in pkgs){
+            if(new[]{"dx","unicode","Microsoft.OfficeDeploymentTool"}.Contains(a.key))continue;
+            bool rt=a.key.StartsWith("Microsoft.") && a.key!="Microsoft.Teams";
+            string use="";
+            if(new[]{"Google.Chrome","VNGCorp.Zalo","lamquangminh.EVKey","RARLab.WinRAR","7zip.7zip","Foxit.FoxitReader","VideoLAN.VLC","Microsoft.VCRedist.2015+.x86","Microsoft.VCRedist.2015+.x64","Microsoft.EdgeWebView2Runtime","Microsoft.DotNet.DesktopRuntime.8"}.Contains(a.key))use="BOKG";
+            if(new[]{"Zoom.Zoom","Microsoft.Teams","Google.GoogleDrive"}.Contains(a.key))use="OK";
+            var desc="Danh mục "+a.version+"  ·  "+a.key;
+            if(a.key=="CocCoc.CocCoc"){desc="Bộ cài x64 tiếng Việt từ Cốc Cốc";use="BOKG";}
+            if(a.key=="DucFabulous.UltraViewer"||a.key=="AnyDesk.AnyDesk")desc="Điều khiển từ xa · chỉ khi khách đồng ý";
+            jobs.Insert(i++,new Job("app:"+a.key,a.name,rt?"runtime":"apps",desc,use));
+        }
+        jobs.Add(client);
+        opts["Year"]="2021";opts["Arch"]="64";opts["Language"]="en-us";opts["Edition"]="Volume";
+        opts["Force"]=false;opts["AutoKey"]=true;opts["Share"]="";opts["Printer"]="";opts["Iso"]="";
+        foreach(string k in new[]{"vni","abc","fontcustom","esign","itax"})opts[k]="";
+        if(Tech){
+            opts["vni"]=Path.Combine(Root,"Fonts","VNI");opts["abc"]=Path.Combine(Root,"Fonts","TCVN3");opts["fontcustom"]=Path.Combine(Root,"Fonts","Custom");
+            Preset(1);
+            foreach(var j in jobs)j.Cache=j.Download&&j.Selected;
+        }
+        if(jobs.GroupBy(j=>j.Id).Any(g=>g.Count()>1))throw new Exception("Trùng mã công việc.");
+    }
+    void Preset(int n){
+        if(n==4){
+            if(!File.Exists(SavePath)){Profile=4;return;}
+            Apply(Json.Deserialize<Plan>(File.ReadAllText(SavePath)));return;
+        }
+        var c="BOKG"[n];
+        foreach(var j in jobs){j.Selected=j.Defaults.Contains(c);j.Disabled=false;}
+        Profile=n;
+    }
+    Plan Current()=>new Plan{Pick=jobs.Where(j=>j.Selected).Select(j=>j.Id).ToArray(),Off=jobs.Where(j=>j.Disabled).Select(j=>j.Id).ToArray(),Year=(string)opts["Year"],Language=(string)opts["Language"],Arch=(string)opts["Arch"],Edition=(string)opts["Edition"],AutoKey=(bool)opts["AutoKey"],Leave=leave};
+    void Apply(Plan p){
+        foreach(var j in jobs){j.Selected=p.Pick.Contains(j.Id);j.Disabled=p.Off.Contains(j.Id);}
+        opts["Year"]=p.Year;opts["Language"]=p.Language;opts["Arch"]=p.Arch;opts["Edition"]=p.Edition;opts["AutoKey"]=p.AutoKey;leave=p.Leave;Profile=4;
+    }
+    Job[] JobsFor(string page){
+        if(page=="log")return new Job[0];
+        var js=jobs.Where(j=>page=="cache"?j.Cache&&j.Download:j.Selected&&(page=="home"?groupOrder.Contains(j.Group):j.Group==page)).ToList();
+        if(page=="home"&&Tech&&leave&&js.Count>0)js.Add(client);
+        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="rescan"?99:j.Id=="client"?100:0).ToArray();
+    }
+    Hashtable Request(Job[] js,string mode){
+        var o=(Hashtable)opts.Clone();
+        o["Disable"]=js.Where(j=>j.Disabled).Select(j=>j.Id).ToArray();
+        o["Extras"]=jobs.Where(j=>j.Selected && new[]{"outlook","access","onenote"}.Contains(j.Id)).Select(j=>j.Id).ToArray();
+        return new Hashtable(StringComparer.OrdinalIgnoreCase){{"Tech",Tech},{"Options",o},{"Mode",mode},{"Root",Root},{"Packages",Read("catalog.json")},{"Tweaks",Read("tweaks.json")},{"Tasks",js.Select(j=>j.Id).ToArray()},{"Client",Tech&&js.Contains(client)?Bytes("client"):new byte[0]}};
+    }
+    static Hashtable Control()=>Hashtable.Synchronized(new Hashtable(StringComparer.OrdinalIgnoreCase){{"Cancel",false},{"Restart",false}});
+    static string RunEngine(Hashtable req,Hashtable ctrl,ConcurrentQueue<string> q){
+        using(var ps=PowerShell.Create()){
+            ps.AddScript(Read("engine.ps1")).AddArgument(req).AddArgument(ctrl).AddArgument(q);
+            var output=ps.Invoke();
+            foreach(var e in ps.Streams.Warning)q.Enqueue("log|"+e.Message);
+            if(ps.Streams.Error.Count>0)return string.Join("\n",ps.Streams.Error.Select(e=>e.ToString()));
+        }
+        return null;
+    }
+    [STAThread]
+    public static int Main(string[] args){
+        bool test=args.Length>0&&args[0]=="--verify";
+        try{
+            var app=new Application();
+            var window=new MainWindow();
+            if(test){
+                var output=new List<string>();
+                foreach(string p in window.pages.Keys.Concat(new[]{"home"}).Concat(Tech?new[]{"cache"}:new string[0])){
+                    window.Render(p);window.Measure(new Size(1230,810));window.Arrange(new Rect(0,0,1230,810));window.UpdateLayout();
+                    output.Add("UI "+p);
+                }
+                var all=window.jobs.Where(j=>Tech||j.Id!="client").ToArray();
+                var ctrl=Control();
+                string error=RunEngine(window.Request(all,"preview"),ctrl,window.messages);
+                output.Add("preview "+all.Length+" • ok "+window.messages.Count(m=>m.StartsWith("done|")));
+                if(error!=null||window.messages.Count(m=>m.StartsWith("done|"))!=all.Length)throw new Exception(error+string.Join("\n",window.messages.Where(m=>m.Contains("dòng")||m.StartsWith("fail|"))));
+                if(args.Contains("--readonly")){
+                    window.messages.ClearQueue();
+                    var safe=window.jobs.Where(j=>new[]{"info","disk","battery","pending","scan","fontcheck","startup"}.Contains(j.Id)).ToArray();
+                    var err=RunEngine(window.Request(safe,"install"),ctrl,window.messages);
+                    output.AddRange(window.messages.Select(m=>m.StartsWith("log|")&&!m.Contains("dòng")?"":m).Where(m=>m.Length>0));
+                    if(err!=null)output.Add(err);
+                }
+                if(args.Contains("--update-test")||args.Contains("--online-test")){TestUpdate(args.Contains("--online-test"));output.Add("Update validation OK");}
+                if(args.Contains("--render")){window.Render("home");window.Snapshot();}
+                File.WriteAllLines(Exe+".test.txt",output);
+                return 0;
+            }
+            app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.Message,"WinKit HB");e.Handled=true;};
+            app.Run(window);return 0;
+        }catch(Exception e){if(test)File.WriteAllText(Exe+".test.txt",e.ToString());else MessageBox.Show(e.ToString(),"WinKit HB");return 1;}
+    }
+}
+static class QueueHelper{public static void ClearQueue(this ConcurrentQueue<string> q){while(q.TryDequeue(out _)){} }}
+}

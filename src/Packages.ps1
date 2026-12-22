@@ -1,0 +1,234 @@
+﻿function QuotePath([string]$path) {
+    if($path.Contains('"')){throw 'Đường dẫn chứa dấu nháy.'}
+    return '"'+$path.TrimEnd('\')+'"'
+}
+function Exec([string]$file,[string]$arguments,[int[]]$ok=@(0,3010),[int]$minutes=60) {
+    if(!$file.Contains('\')){$file=Join-Path $env:SystemRoot "System32\$file"}
+    if(!(Test-Path -LiteralPath $file -PathType Leaf)){throw "Không tìm thấy $file"}
+    $psi=New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName=$file
+    $psi.Arguments=$arguments
+    $psi.WorkingDirectory=$work
+    $psi.UseShellExecute=$false
+    $psi.CreateNoWindow=$true
+    $proc=[Diagnostics.Process]::Start($psi)
+    try{
+        if(!$proc.WaitForExit($minutes*60000)){throw "Quá thời gian. Hãy kiểm tra tiến trình $($proc.Id) còn chạy."}
+        if($proc.ExitCode -notin $ok){throw "Mã thoát $($proc.ExitCode) • $([IO.Path]::GetFileName($file))"}
+        if($proc.ExitCode -eq 3010){RestartNeeded}
+    } finally {$proc.Dispose()}
+}
+function Digest($path){(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash}
+function SignedBy($file,$pattern){
+    $sig=Get-AuthenticodeSignature -LiteralPath $file
+    ($sig.Status -eq 'Valid' -and $sig.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) -match $pattern)
+}
+function Fetch($url,$dst){
+    if(([uri]$url).Scheme -ne 'https'){throw 'Chỉ tải qua HTTPS.'}
+    $wc=New-Object Net.WebClient
+    try{
+        $wc.Headers['User-Agent']='WinKitHB/1.0 Windows'
+        $task=$wc.DownloadFileTaskAsync([uri]$url,$dst)
+        $clock=[Diagnostics.Stopwatch]::StartNew()
+        while(!$task.IsCompleted){
+            if($control.Cancel -or $clock.Elapsed.TotalMinutes -gt 45){$wc.CancelAsync();throw 'Đã dừng tải.'}
+            Start-Sleep -Milliseconds 300
+        }
+        $task.GetAwaiter().GetResult()|Out-Null
+    } finally {$wc.Dispose()}
+}
+function PkgExt($p){
+    switch -regex ($p.type){
+        '^(wix|msi)$' {'msi';break}
+        '^msix$' {'msix';break}
+        'zip' {'zip';break}
+        'font' {'ttf';break}
+        default {'exe'}
+    }
+}
+function TrustedPkg($p,$file){
+    if(!(Test-Path -LiteralPath $file -PathType Leaf)){return $false}
+    if((Digest $file) -eq $p.sha){return $true}
+    # Updated installers may be reused only with the expected publisher. Never trust editable sidecar hashes.
+    $publisher=@{
+      'Google.Chrome'='^Google LLC$'; 'Google.GoogleDrive'='^Google LLC$';'VNGCorp.Zalo'='^VNG (Corporation|Joint Stock Company)$'
+      'Microsoft.EdgeWebView2Runtime'='^Microsoft Corporation$';'Microsoft.OfficeDeploymentTool'='^Microsoft Corporation$'
+      'Mozilla.Firefox'='^Mozilla Corporation$';'Zoom.Zoom'='^Zoom (Video )?Communications,? Inc\.?$'
+      'Foxit.FoxitReader'='^Foxit Software Inc\.?$';'Brave.Brave'='^Brave Software, Inc\.?$'
+      'DucFabulous.UltraViewer'='^(DucFabulous|DUC FABULOUS).*';'CocCoc.CocCoc'='^COC COC COMPANY LIMITED$'
+      'RARLab.WinRAR'='^win\.rar GmbH$';'VideoLAN.VLC'='^VideoLAN$'
+    }[$p.key]
+    if(!$publisher -and $p.key -like 'Microsoft.*'){$publisher='^Microsoft Corporation$'}
+    if($publisher){return (SignedBy $file $publisher)}
+    return $false
+}
+function GetPackage($p,[bool]$refresh=$false){
+    if(!$p){throw 'Gói chưa có trong danh mục.'}
+    $id=$p.key
+    $ext=PkgExt $p
+    $copy=Join-Path $work "$id.$ext"
+    $cache=Join-Path $root "Packages\$id"
+    $saved=Join-Path $cache "install.$ext"
+    if($tech -and !$refresh -and (Test-Path -LiteralPath $saved -PathType Leaf)){
+        [IO.File]::Copy($saved,$copy,$true)
+        if(TrustedPkg $p $copy){Log "Kho USB • $id";return $copy}
+        Log 'Bộ cài lưu trước đó không hợp lệ, tải lại.'
+    }
+    $obtained=$false
+    $wg=Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+    if($p.type -notin 'font','legacy' -and (Test-Path -LiteralPath $wg) -and $id -ne 'CocCoc.CocCoc'){
+        try{
+            $stage=Join-Path $work ([guid]::NewGuid().ToString('N'))
+            [void][IO.Directory]::CreateDirectory($stage)
+            Log "WinGet • tải $id"
+            Exec $wg ("download --id $id -e --source winget --skip-dependencies --accept-source-agreements --accept-package-agreements --disable-interactivity --download-directory "+(QuotePath $stage)) @(0) 30
+            $downloaded=Get-ChildItem -LiteralPath $stage -File | Where-Object Extension -eq ".$ext" | Select-Object -First 1
+            if($downloaded){
+                [IO.File]::Copy($downloaded.FullName,$copy,$true)
+                if(TrustedPkg $p $copy){$obtained=$true}else{Log 'Phiên bản mới chưa khớp danh mục hoặc chữ ký.'}
+            }
+        } catch {Log "WinGet • $($_.Exception.Message)"}
+    }
+    if(!$obtained){
+        if($refresh -and (Test-Path -LiteralPath $saved) -and (TrustedPkg $p $saved) -and (Digest $saved) -ne $p.sha){throw 'Không xác nhận được bản mới. Giữ nguyên bản cũ.'}
+        Log "Tải từ $(([uri]$p.url).Host) • $($p.version)"
+        Fetch $p.url $copy
+        if(!(TrustedPkg $p $copy)){throw "Sai SHA-256 hoặc chữ ký của $id. Không chạy bộ cài."}
+    }
+    if($tech){
+        try{
+            [void][IO.Directory]::CreateDirectory($cache)
+            $disk=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($cache))
+            if($disk.AvailableFreeSpace -lt (Get-Item -LiteralPath $copy).Length){throw 'Không đủ chỗ trống trên ổ chứa kho.'}
+            $tmp=Join-Path $cache ([guid]::NewGuid().ToString('N')+'.partial')
+            [IO.File]::Copy($copy,$tmp)
+            if((Digest $copy) -ne (Digest $tmp)){throw 'Lỗi sao chép.'}
+            if([IO.File]::Exists($saved)){
+                $backup=$saved+'.bak-'+[guid]::NewGuid().ToString('N')
+                [IO.File]::Move($saved,$backup)
+                try{[IO.File]::Move($tmp,$saved)}catch{[IO.File]::Move($backup,$saved);throw}
+                [IO.File]::Delete($backup)
+            }else{[IO.File]::Move($tmp,$saved)}
+            Log "Đã lưu $saved"
+        }catch{Warn "Không lưu được trên USB • $($_.Exception.Message)"}
+        finally{if($tmp -and (Test-Path -LiteralPath $tmp)){[IO.File]::Delete($tmp)}}
+    }
+    return $copy
+}
+function AppPresent($id){
+    $names=@{'Google.Chrome'='^Google Chrome$'; 'VNGCorp.Zalo'='^Zalo( |$)'; 'CocCoc.CocCoc'='^Cốc Cốc'; 'DucFabulous.UltraViewer'='^UltraViewer'; '7zip.7zip'='^7-Zip';'RARLab.WinRAR'='^WinRAR';'Foxit.FoxitReader'='^Foxit PDF Reader';'VideoLAN.VLC'='^VLC media player';'Zoom.Zoom'='^Zoom( Workplace)?( \(|$)';'Google.GoogleDrive'='^Google Drive';'Microsoft.EdgeWebView2Runtime'='WebView2 Runtime';'Microsoft.DotNet.DesktopRuntime.8'='Windows Desktop Runtime - 8\..*x64';'Microsoft.DotNet.DesktopRuntime.10'='Windows Desktop Runtime - 10\..*x64';'Mozilla.Firefox'='^Mozilla Firefox';'Notepad++.Notepad++'='^Notepad\+\+'}
+    if($id -eq 'Microsoft.Teams'){return [bool](Get-AppxPackage -Name MSTeams -ErrorAction Ignore)}
+    if($id -eq 'lamquangminh.EVKey'){return (Test-Path -LiteralPath "$env:LOCALAPPDATA\Programs\EVKey\EVKey64.exe")}
+    if(!$names[$id]){return $null}
+    if(!$script:installed){
+        $script:installed=@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue|ForEach-Object {$_.DisplayName})
+    }
+    return [bool]($script:installed -match $names[$id])
+}
+function InstallApp($id){
+    $p=$packages[$id]
+    if(!$p){throw "Chưa có gói $id"}
+    if($mode -eq 'install' -and !$opt.Force -and (AppPresent $id)){Log 'Đã có trên máy, bỏ qua.';return}
+    $f=GetPackage $p ($mode -eq 'refresh')
+    if($mode -ne 'install'){return}
+    Log "Cài $($p.name)"
+    if($p.type -in 'msi','wix'){Exec 'msiexec.exe' ('/i '+(QuotePath $f)+' /qn /norestart');return}
+    if($p.type -eq 'msix'){Add-AppxPackage -Path $f;return}
+    if($id -eq 'lamquangminh.EVKey'){
+        $dir=Join-Path $env:LOCALAPPDATA 'Programs\EVKey'
+        $unpack=Join-Path $work 'EVKey'
+        Expand-Archive -LiteralPath $f -DestinationPath $unpack -Force
+        $exe=Get-ChildItem -LiteralPath $unpack -File -Recurse -Filter EVKey64.exe|Select-Object -First 1
+        if(!$exe){throw 'Không tìm thấy EVKey64.exe trong ZIP.'}
+        [void][IO.Directory]::CreateDirectory($dir)
+        Copy-Item -Path (Join-Path $exe.DirectoryName '*') -Destination $dir -Recurse -Force
+        Shortcut 'EVKey' "$dir\EVKey64.exe"
+        if($opt.AutoKey){Shortcut 'EVKey' "$dir\EVKey64.exe" 'Startup'}
+        return
+    }
+    $flags=@{
+        'CocCoc.CocCoc'='/silent /install';'Foxit.FoxitReader'='/quiet';'RARLab.WinRAR'='-s1'
+        'Google.GoogleDrive'='--silent --skip_launch_new --gsuite_shortcuts=false'
+        'Microsoft.EdgeWebView2Runtime'='/silent /install';'Brave.Brave'=''
+        'AnyDesk.AnyDesk'="--install $(QuotePath ("$env:ProgramFiles\AnyDesk")) --silent --create-shortcuts"
+    }
+    if($flags.ContainsKey($id)){$arg=$flags[$id]}else{
+        $arg=switch($p.type){'nullsoft'{'/S'} 'inno'{'/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'} 'burn'{'/install /quiet /norestart'} default {throw "Không hỗ trợ cách cài $id"}}
+    }
+    if($p.type -eq 'burn'){Exec $f $arg @(0,3010,1638)}else{Exec $f $arg}
+}
+function Shortcut($label,$file,$where='Desktop'){
+    $folder=[Environment]::GetFolderPath($where)
+    $link=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $folder "$label.lnk"))
+    $link.TargetPath=$file
+    $link.WorkingDirectory=[IO.Path]::GetDirectoryName($file)
+    $link.Save()
+}
+function TrustedSetup($file,$vendor){
+    if(!(SignedBy $file $vendor)){throw "Không xác nhận được chữ ký số của $file"}
+}
+function InstallOffice {
+    $year=$opt.Year
+    $arch=$opt.Arch
+    $lang=$opt.Language
+    $edition=$opt.Edition
+    if($year -notin '2016','2019','2021','2024' -or $arch -notin '32','64' -or $lang -notin 'en-us','vi-vn' -or $edition -notin 'Volume','Retail'){throw 'Cấu hình Office không hợp lệ.'}
+    $src=$opt.Iso
+    if($tech -and $src){
+        if(![IO.File]::Exists($src) -or [IO.Path]::GetExtension($src) -notin '.iso','.img'){throw 'Không tìm thấy ISO/IMG đã chọn.'}
+        $mounted=$false
+        try{
+            $img=Get-DiskImage -ImagePath $src
+            if(!$img.Attached){$img=Mount-DiskImage -ImagePath $src -PassThru;$mounted=$true}
+            $vol=$img|Get-Volume|Where-Object DriveLetter|Select-Object -First 1
+            if(!$vol){throw 'Không đọc được ổ đĩa ảo.'}
+            $base="$($vol.DriveLetter):\"
+            $setup=Join-Path $base "Office\Setup$arch.exe"
+            if(![IO.File]::Exists($setup)){$setup=Join-Path $base 'setup.exe'}
+            TrustedSetup $setup '^Microsoft Corporation$'
+            Log 'Dùng cấu hình của ISO. Chờ trình cài gốc hoàn tất.'
+            Exec $setup '' @(0,3010) 120
+        }finally{if($mounted){Dismount-DiskImage -ImagePath $src|Out-Null}}
+        return
+    }
+    if($year -eq '2016' -and $edition -eq 'Volume'){throw 'Office 2016 Volume cần bộ cài ISO MSI. Chọn Retail nếu đúng giấy phép.'}
+    $odt=GetPackage $packages['Microsoft.OfficeDeploymentTool'] ($mode -eq 'refresh')
+    $bin=Join-Path $work 'ODT'
+    [void][IO.Directory]::CreateDirectory($bin)
+    Exec $odt ('/quiet /extract:'+(QuotePath $bin))
+    $setup=Join-Path $bin 'setup.exe'
+    TrustedSetup $setup '^Microsoft Corporation$'
+    $product=if($year -eq '2016'){'ProPlusRetail'}else{"ProPlus$year$edition"}
+    $channel=if($edition -eq 'Volume'){"PerpetualVL$year"}else{'Current'}
+    $storage=if($tech){$root}else{$work}
+    $base=Join-Path $storage "Packages\Office\$product-$arch-$lang"
+    $source=$base
+    $fresh=$tech -and ($mode -eq 'refresh' -or !(Test-Path -LiteralPath "$base\Office\Data"))
+    if($fresh){$source="$base.new-$([guid]::NewGuid().ToString('N'))"}
+    $omitted=@('Lync','Groove','Publisher','OneDrive','Teams')
+    foreach($app in 'Outlook','Access','OneNote'){if($opt.Extras -notcontains $app){$omitted+=$app}}
+    $exclude=($omitted|ForEach-Object {'<ExcludeApp ID="'+$_+'"/>'}) -join ''
+    $file=Join-Path $work 'Office.xml'
+    function ConfigXml($folder){
+        $escaped=[Security.SecurityElement]::Escape($folder)
+        $cfg='<Configuration><Add OfficeClientEdition="'+$arch+'" Channel="'+$channel+'" SourcePath="'+$escaped+'"><Product ID="'+$product+'"><Language ID="'+$lang+'"/>'+$exclude+'</Product></Add><Display Level="None" AcceptEULA="TRUE"/></Configuration>'
+        [IO.File]::WriteAllText($file,$cfg)
+    }
+    try{
+        [void][IO.Directory]::CreateDirectory($source)
+        ConfigXml $source
+        if($fresh -or !$tech){
+            Log "Đang tải Office $product $arch-bit $lang"
+            Exec $setup ('/download '+(QuotePath $file)) @(0) 150
+            if(!(Test-Path -LiteralPath "$source\Office\Data")){throw 'Thiếu dữ liệu Office sau khi tải.'}
+            if($tech){
+                $old="$base.previous-$([guid]::NewGuid().ToString('N'))"
+                if([IO.Directory]::Exists($base)){[IO.Directory]::Move($base,$old)}
+                try{[IO.Directory]::Move($source,$base)}catch{if([IO.Directory]::Exists($old)){[IO.Directory]::Move($old,$base)};throw}
+                ConfigXml $base
+                if([IO.Directory]::Exists($old)){[IO.Directory]::Delete($old,$true)}
+            }
+        }
+        if($mode -eq 'install'){Log "Cấu hình $product";Exec $setup ('/configure '+(QuotePath $file)) @(0,3010) 150}
+    }finally{if($fresh -and [IO.Directory]::Exists($source)){[IO.Directory]::Delete($source,$true)}}
+}

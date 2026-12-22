@@ -1,0 +1,172 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Collections;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+namespace HB{
+partial class MainWindow {
+    Hashtable control;
+    bool allowRestart;
+    DispatcherTimer timer;
+    string taskName="",previous="home";
+    string Handoff=>Path.Combine(Local,Tech?"technician.plan":"customer.plan");
+    string LogText=>string.Join(Environment.NewLine,lines);
+    void Elevate(bool keep){
+        if(Admin)return;
+        var launch=new ProcessStartInfo(Exe,"--reopen "+Page){UseShellExecute=true,Verb="runas",WorkingDirectory=Root};
+        Directory.CreateDirectory(Local);
+        WriteFile(Handoff,Json.Serialize(Current()));
+        Process.Start(launch);Close();
+    }
+    void ContinuePlan(){
+        var args=Environment.GetCommandLineArgs();
+        if(args.Length>=3&&args[1]=="--reopen"&&File.Exists(Handoff)){
+            var p=Json.Deserialize<Plan>(File.ReadAllText(Handoff));File.Delete(Handoff);
+            Apply(p);
+            Render((pages.ContainsKey(args[2])||Tech&&args[2]=="cache")?args[2]:"home");
+        }
+        if(Tech&&args.Contains("--recheck")){
+            var stateFile=Path.Combine(Local,"before-reboot.txt");
+            if(File.Exists(stateFile)){
+                lines.AddRange(File.ReadAllLines(stateFile));File.Delete(stateFile);
+            }
+            var checks=jobs.Where(j=>new[]{"rescan","pending","connect","info"}.Contains(j.Id)).ToArray();
+            Start(checks,"install",false);
+        }
+    }
+    string Describe(Job[] which){
+        var result=new StringBuilder();
+        foreach(var j in which){
+            result.AppendLine("•  "+j.Name+(j.Disabled?"   [TẮT]":""));
+            if(j.Id=="office"){
+                var extra=jobs.Where(t=>t.Selected&&new[]{"outlook","access","onenote"}.Contains(t.Id)).Select(t=>t.Name);
+                result.AppendLine((string)opts["Iso"]==""?"     "+opts["Year"]+" "+opts["Edition"]+" "+opts["Arch"]+"-bit "+opts["Language"]+"   "+string.Join(", ",extra):"     "+opts["Iso"]);
+            }
+            if((j.Id=="esign"||j.Id=="itax"||j.Group=="fonts")&&opts[j.Id]!=null)result.AppendLine("     "+opts[j.Id]);
+        }
+        return result.ToString();
+    }
+    void Review(Job[] which)=>ShowText("Xem lại cấu hình",Describe(which));
+    void Confirm(Job[] which,string mode){
+        if(busy || which.Length==0)return;
+        bool install=mode=="install";
+        bool readOnly=which.All(j=>new[]{"scan","rescan","info","disk","battery","connect","license","pending","fontcheck","startup","checksecurity","trim"}.Contains(j.Id));
+        if(install&&!Admin&&!readOnly){
+            if(Ask("Windows cần quyền quản trị. Mở lại WinKit, kiểm tra lựa chọn và bấm chạy lần nữa. Nếu đã chọn tệp ngoài hoặc máy in, hãy chọn lại sau khi nâng quyền."))Elevate(true);
+            return;
+        }
+        bool Has(string s)=>which.Any(j=>j.Id==s);
+        if(Has("high")&&Has("balanced")||which.Count(j=>new[]{"wuon","wuoff","wumanual"}.Contains(j.Id))>1){Alert("Chỉ chọn một chế độ nguồn và một chế độ cập nhật.");return;}
+        if(Has("office")&&mode!="install"&&(string)opts["Iso"]!=""){Alert("Vào Microsoft Office và chọn Dùng ODT trước khi tải kho.");return;}
+        if(new[]{"online","setprinter","paper","testprint","queue"}.Any(Has)&&string.IsNullOrWhiteSpace((string)opts["Printer"])){Alert("Chọn máy in cụ thể trước khi thực hiện.");return;}
+        if(new[]{"share","lan","map"}.Any(Has)&&!((string)opts["Share"]).StartsWith(@"\\")){Alert(@"Điền đường dẫn \\máy-chủ\tên-chia-sẻ đáng tin cậy.");return;}
+        if(install&&Has("office")&&string.IsNullOrEmpty((string)opts["Iso"])&&((string)opts["Year"]=="2016"&&(string)opts["Edition"]=="Volume")){Alert("Office 2016 Volume cần ISO. Với bộ Retail hãy chọn Retail.");return;}
+        string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
+        if(Has("queue"))notice+="\nHủy toàn bộ lệnh chờ của "+opts["Printer"]+".";
+        if(Has("wuoff"))notice+="\nTắt cập nhật tự động làm tăng nguy cơ bỏ sót bản vá.";
+        if(Has("name"))notice+="\nTên hiển thị của "+Environment.UserName+" sẽ là Máy Tính HB.";
+        if(Has("office")||which.Any(j=>j.Download||j.Id=="wu"||j.Id=="optional"||j.Id.StartsWith("canon:")))notice+="\nChỉ tiếp tục nếu có quyền cài và đồng ý điều khoản các gói được chọn.";
+        bool restart=autoRestart&&Page=="home"&&install;
+        if(restart)notice+="\nCó thể tự khởi động lại sau 60 giây. Lưu tài liệu trước.";
+        if(Has("app:DucFabulous.UltraViewer")||Has("app:AnyDesk.AnyDesk"))notice+="\nCó ứng dụng điều khiển từ xa. Cần khách đồng ý.";
+        if(Has("itax")||Has("esign"))notice+="\nChỉ chạy tệp ngoài từ nguồn đã xác minh.";
+        var dialog=new Window{Title="Xác nhận • "+which.Length+" tác vụ",Owner=this,Width=600,Height=Math.Min(610,SystemParameters.WorkArea.Height-35),Background=B(wash),WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        var body=new DockPanel{Margin=new Thickness(20)};dialog.Content=body;
+        var buttons=Add(body,Stack(true),Dock.Bottom);buttons.Margin=M(0,12);
+        Add(buttons,Btn(install?"Xác nhận chạy":"Tải về kho",()=>dialog.DialogResult=true,"primary"));
+        Add(buttons,Btn("Quay lại",()=>dialog.Close()));
+        Add(buttons,Btn("Chạy thử không thay đổi",()=>{mode="preview";dialog.DialogResult=true;},"link"));
+        Add(body,Box(Txt(notice,14,ink),pale,9,12),Dock.Top).Margin=M(0,0,0,12);
+        Add(body,new TextBox{Text=Describe(which),IsReadOnly=true,Padding=new Thickness(12),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,TextWrapping=TextWrapping.Wrap,FontSize=14});
+        if(dialog.ShowDialog()!=true)return;
+        Start(which,mode,restart&&mode=="install");
+    }
+    void Note(string msg){
+        var entry=DateTime.Now.ToString("HH:mm:ss")+"   "+msg.Trim();
+        lines.Add(entry);
+        if(Page=="log"&&logBox!=null){logBox.AppendText(entry+Environment.NewLine);logBox.ScrollToEnd();}
+    }
+    void Start(Job[] which,string mode,bool restart){
+        if(Page!="log")previous=Page;
+        running=which;finished=0;statuses.Clear();taskName="Chuẩn bị";lastMode=mode;allowRestart=restart;
+        control=Control();messages.ClearQueue();
+        var req=Request(which,mode);
+        busy=true;Render("log");
+        Note("── "+DateTime.Now.ToString("dd/MM/yyyy")+" · "+(mode=="preview"?"CHẠY THỬ":mode=="install"?"THỰC HIỆN":"TẢI KHO")+" · "+running.Length+" tác vụ ──");
+        var instance=control;
+        timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(120)};
+        timer.Tick+=(s,e)=>Consume();timer.Start();
+        Task.Run(()=>{
+            string err=null;
+            try{err=RunEngine(req,instance,messages);}catch(Exception e){err=e.GetBaseException().Message;}
+            Dispatcher.BeginInvoke(new Action(()=>Finish(err)));
+        });
+    }
+    void Consume(){
+        while(messages.TryDequeue(out var m)){
+            int sep=m.IndexOf('|');if(sep<0)continue;
+            string k=m.Substring(0,sep),value=m.Substring(sep+1);
+            if(k=="log"){Note(value);continue;}
+            var job=running.FirstOrDefault(j=>j.Id==value);
+            if(job==null)continue;
+            if(k=="start"){taskName=job.Name;Note("› "+taskName);}
+            else{statuses[value]=k;finished++;Note((k=="done"?"✓ ":k=="warn"?"△ Cần kiểm tra · ":"✕ Lỗi · ")+job.Name);}
+        }
+        if(progress!=null){progress.Text=finished+" / "+running.Length+"    "+taskName;bar.Value=finished;}
+    }
+    void Finish(string error){
+        timer.Stop();Consume();busy=false;
+        bool stopped=(bool)control["Cancel"],restart=(bool)control["Restart"];
+        if(!string.IsNullOrEmpty(error))Note("Lỗi phiên • "+error);
+        int count=statuses.Values.Count(x=>x=="done");
+        taskName=(stopped?"Đã dừng":lastMode=="preview"?"Kết thúc chạy thử":"Kết thúc")+"   ·   "+count+" xong   ·   "+(running.Length-count)+" cần xem lại";
+        Note(taskName);
+        if(restart)Note("Cần khởi động lại.");
+        Render("log");
+        if(restart&&allowRestart&&!stopped&&string.IsNullOrEmpty(error))Countdown();
+    }
+    void Countdown(){
+        int seconds=60;
+        var prompt=new Window{Title="Chuẩn bị khởi động lại",Owner=this,Width=468,Height=213,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=B(wash),ResizeMode=ResizeMode.NoResize};
+        var content=Stack();content.Margin=new Thickness(22);prompt.Content=content;
+        var label=Add(content,Txt("Khởi động lại sau 60 giây",19,ink,true));
+        Add(content,Txt("Lưu tài liệu. Giữ USB đến khi đăng nhập lại để quét thiết bị và kiểm tra trạng thái Windows.",13,grey)).Margin=M(0,8,0,14);
+        Add(content,Btn("Hủy khởi động lại",()=>prompt.Close()));
+        var clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
+        clock.Tick+=(s,e)=>{label.Text="Khởi động lại sau "+(--seconds)+" giây";if(seconds==0)prompt.DialogResult=true;};
+        clock.Start();bool accepted=prompt.ShowDialog()==true;clock.Stop();
+        if(!accepted){Note("Đã hủy khởi động lại.");return;}
+        try{
+            WriteFile(Path.Combine(Local,"before-reboot.txt"),LogText);
+            using(var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\RunOnce")){
+                key.SetValue("WinKitHB-Check","\""+Exe+"\" --recheck");
+            }
+            Sys("shutdown.exe","/r /t 0");
+        }catch(Exception e){Note(e.Message);}
+    }
+    void LogView(){
+        progress=Add(main,Txt(running.Length==0?"Chưa có tác vụ":finished+" / "+running.Length+"    "+taskName,16,ink,true));
+        bar=Add(main,new ProgressBar{Minimum=0,Maximum=Math.Max(1,running.Length),Value=finished,Foreground=B(blue),Height=7,Margin=M(0,12,0,15)});
+        logBox=Add(main,new TextBox{Text=LogText+(lines.Count>0?Environment.NewLine:""),IsReadOnly=true,TextWrapping=TextWrapping.Wrap,FontFamily=new System.Windows.Media.FontFamily("Segoe UI"),FontSize=14,Foreground=B(ink),Background=B(white),Padding=new Thickness(12),BorderBrush=B(line),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Height=Math.Max(310,(ActualHeight>0?ActualHeight:Height)-240)});
+        logBox.Loaded+=(s,e)=>logBox.ScrollToEnd();
+        if(busy)Add(footer,Btn("Dừng sau bước này",()=>{control["Cancel"]=true;Note("Đang chờ dừng an toàn…");},"primary"),Dock.Right);
+        else{
+            Add(footer,Btn("Trang chính",()=>Render("home"),"primary"),Dock.Right);
+            var retry=running.Where(j=>!statuses.ContainsKey(j.Id)||statuses[j.Id]!="done").ToArray();
+            if(retry.Length>0)Add(footer,Btn("Thử lại mục lỗi",()=>{if(lastMode=="preview")Start(retry,"preview",false);else Confirm(retry,lastMode);}),Dock.Right);
+            if(previous!="home")Add(footer,Btn("Quay lại",()=>Render(previous)),Dock.Right);
+        }
+        Add(footer,Btn("Xuất báo cáo",()=>{
+            var f=new SaveFileDialog{FileName="HB-"+DateTime.Now.ToString("yyyyMMdd-HHmm")+".txt",Filter="Báo cáo|*.txt"};
+            if(f.ShowDialog(this)==true)File.WriteAllText(f.FileName,"Máy Tính Cường HB  ·  0989 787 794  ·  sualaptopbacninh.com\r\n"+pc+"\r\n"+spec+"\r\n"+LogText,new UTF8Encoding(true));
+        }));
+    }
+}
+}

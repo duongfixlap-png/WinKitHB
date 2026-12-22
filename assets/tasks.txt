@@ -1,0 +1,124 @@
+﻿#drivers|Driver thiết bị|Kiểm tra phần cứng, cập nhật trực tiếp qua Windows Update. Không lưu driver trên USB.
+scan|Quét thiết bị thiếu driver|Ghi mã lỗi và mã phần cứng vào kết quả.|BOKG
+wu|Cài driver được Windows Update đề xuất|Chỉ nhận driver được phân phối tự động, loại trừ firmware và BIOS.|BOKG
+optional|Thêm driver tùy chọn|Chỉ dùng khi cần. Có thể thay driver hiện tại.
+rescan|Quét lại sau khi cài|Tìm thiết bị còn lỗi để kiểm tra tiếp.|BOKG
+#features|Windows Features|Chọn bật hoặc tắt theo từng mục. Bỏ chọn để giữ nguyên. Một số tính năng cần tải từ Microsoft hoặc khởi động lại.
+ft:Printing-PrintToPDFServices-Features|Microsoft Print to PDF|In tài liệu ra tệp PDF.|BOKG
+ft:MediaPlayback|Media Features|Thành phần phát nội dung đa phương tiện.
+ft:DirectPlay|DirectPlay|Hỗ trợ trò chơi cũ.
+ft:Microsoft-Hyper-V-All|Hyper-V|Yêu cầu phiên bản Windows và CPU hỗ trợ.
+ft:VirtualMachinePlatform|Virtual Machine Platform|Nền tảng máy ảo.
+ft:HypervisorPlatform|Windows Hypervisor Platform|Nền tảng ảo hóa Windows.
+ft:Containers-DisposableClientVM|Windows Sandbox|Chạy ứng dụng trong môi trường tách biệt.
+ft:Microsoft-Windows-Subsystem-Linux|WSL|Windows Subsystem for Linux.
+ft:IIS-WebServerRole|IIS|Dịch vụ máy chủ web.
+ft:Containers|Containers|Môi trường container.
+ft:TelnetClient|Telnet Client|Máy khách Telnet.
+ft:Printing-XPSServices-Features|Microsoft XPS Document Writer|In tệp XPS.
+cap:App.WirelessDisplay.Connect~~~~0.0.1.0|Wireless Display|Nhận trình chiếu không dây.
+cap:XPS.Viewer~~~~0.0.1.0|XPS Viewer|Đọc tệp XPS.
+cap:OpenSSH.Client~~~~0.0.1.0|OpenSSH Client|Kết nối máy chủ SSH.
+#runtime|Thư viện hệ thống|Chỉ cài thư viện phù hợp. Phiên bản Windows quyết định cách cài .NET Framework 3.5.
+netfx|.NET Framework 3.5|Ứng dụng cũ, phần mềm kế toán.|K
+dx|DirectX End-User Runtime|Thư viện trò chơi cũ, gói June 2010 của Microsoft.|G
+#apps|Phần mềm|Chọn phần mềm cần cài. Các điều khoản sử dụng và bản quyền của nhà phát hành áp dụng cho từng gói.
+esign|eSigner|Chọn bộ cài của Cục Thuế hoặc mở trang tải chính thức.
+itax|iTaxViewer|Chọn bộ cài của Cục Thuế hoặc mở trang tải chính thức.
+#office|Microsoft Office|Nguồn trực tuyến dùng Office Deployment Tool. Chọn phiên bản phù hợp giấy phép. Không tự kích hoạt.
+office|Cài Microsoft Office|Word, Excel, PowerPoint. Với ISO cần chọn đúng bản cài, bộ cài gốc có thể hỏi thêm.|OK
+outlook|Thêm Outlook|Dùng cùng mục cài Office qua ODT.|K
+access|Thêm Access|Tùy phiên bản Office.
+onenote|Thêm OneNote|Tùy phiên bản Office.
+shortcuts|Tạo lối tắt trên Desktop|Word, Excel và PowerPoint đã có trên máy.|OK
+officecfg|Tùy chỉnh Word|Đơn vị cm và tự lưu khôi phục sau 5 phút. Đóng Word trước khi áp dụng.
+#fonts|Font chữ|Kiểm tra font trước khi cài. Chỉ sử dụng font có quyền triển khai.
+fontcheck|Kiểm tra font tiếng Việt|Thống kê Unicode phổ biến, VNI và TCVN3 hiện có.|BOKG
+unicode|Unicode · Noto Sans|Font tiếng Việt từ Google Fonts, giấy phép OFL.
+vni|Bộ VNI|Dùng thư mục Fonts\VNI trên USB hoặc chọn nguồn.
+abc|Bộ TCVN3 (ABC)|Dùng thư mục Fonts\TCVN3 trên USB hoặc chọn nguồn.
+fontcustom|Bộ font của cửa hàng|Thêm .ttf và .otf từ thư mục Fonts\Custom.
+#canon|Máy in Canon|Cắm máy in trước khi tìm driver trên Windows Update. Trình cài chính hãng có thể yêu cầu rút và cắm lại USB.
+canon:2900|Canon LBP2900 / 2900B|CAPT • kiểm tra tương thích Windows 11.
+canon:3000|Canon LBP3000|CAPT
+canon:3300|Canon LBP3300|CAPT
+canon:6030|Canon LBP6030 / 6030B / 6030w|UFR II LT
+canon:6230|Canon LBP6230dn|UFR II LT
+canon:251|Canon LBP251dw|Driver theo model
+canon:3010|Canon MF3010|Máy in đa chức năng
+canon:241|Canon MF241d|Máy in đa chức năng
+canon:244|Canon MF244dw|Máy in đa chức năng
+#ui|Giao diện|Thiết lập cho người dùng hiện tại. Đăng xuất và đăng nhập lại để áp dụng đầy đủ.
+desktop|Hiện This PC và Control Panel|Các biểu tượng trên Desktop.|BOKG
+networkicon|Hiện Network|Thêm biểu tượng mạng trên Desktop.|OK
+usericon|Hiện thư mục người dùng|Biểu tượng Desktop.
+explorer|Mở File Explorer vào This PC|Mở danh sách ổ đĩa thay cho trang chủ.|BOKG
+reg:ShowExt|Hiện đuôi tệp|Mở rộng tên tệp trong Explorer.|BOKG
+reg:HiddenFiles|Hiện tệp ẩn|Giữ nguyên bảo vệ tệp hệ thống.
+reg:TaskbarAlignment|Căn trái thanh tác vụ|Windows 11.|BOKG
+reg:TaskView|Ẩn Task View|Ẩn nút trên thanh tác vụ.|BOKG
+reg:TaskbarSearch|Ẩn ô tìm kiếm|Vẫn có thể tìm kiếm bằng Win + S.
+widgets|Ẩn Widgets, Chat và tin tức|Theo phiên bản Windows.|BOKG
+recent|Tắt gợi ý tệp gần đây|Không xóa tệp của khách.
+classic|Menu chuột phải cổ điển|Tùy bản Windows 11.
+reg:DarkMode|Giao diện tối|Ứng dụng và hệ thống.
+motion|Giảm hiệu ứng trong suốt|Hữu ích cho máy yếu.
+#perf|Hiệu năng|Chọn một chế độ nguồn. Hệ thống chỉ áp dụng tùy chọn mà phần cứng hỗ trợ.
+balanced|Nguồn cân bằng|Laptop hoặc máy văn phòng.|BOK
+high|Hiệu năng cao|Có thể làm tăng điện năng tiêu thụ.
+reg:GameMode|Game Mode|Bật chế độ trò chơi.|G
+gamebar|Tắt ghi hình nền|Không tắt Xbox.|BOKG
+trim|Kiểm tra TRIM|Đọc trạng thái thông báo xóa của hệ thống tệp.|BOKG
+power|Thời gian tắt màn hình và ngủ|Pin 5 / 15 phút, cắm điện 15 phút / không ngủ.
+startup|Rà soát ứng dụng khởi động|Liệt kê mục Startup trong báo cáo.
+#clean|Dọn dẹp|Giữ lại Downloads, Windows.old và dữ liệu cá nhân. Chọn riêng từng ứng dụng cần gỡ.
+temp|Dọn tệp tạm cũ|Chỉ xóa tệp rời trong Temp quá 7 ngày, bỏ qua tệp bận và liên kết.|BOKG
+delivery|Dọn bộ nhớ đệm cập nhật|Delivery Optimization nếu có.
+remove:Clipchamp.Clipchamp|Gỡ Clipchamp|Tài khoản hiện tại.
+remove:Microsoft.MicrosoftSolitaireCollection|Gỡ Solitaire|Tài khoản hiện tại.
+remove:Microsoft.BingNews|Gỡ Microsoft News|Tài khoản hiện tại.
+remove:Microsoft.BingWeather|Gỡ Weather|Tài khoản hiện tại.
+remove:Microsoft.WindowsFeedbackHub|Gỡ Feedback Hub|Tài khoản hiện tại.
+remove:Microsoft.YourPhone|Gỡ Phone Link|Tài khoản hiện tại.
+remove:Microsoft.Copilot|Gỡ Copilot|Ứng dụng Microsoft Copilot nếu có.
+#system|Hệ thống & bảo mật|Cấu hình cập nhật sau khi cài driver. Các thay đổi bảo mật cần xem xét ngay trong Windows.
+name|Đặt tên hiển thị “Máy Tính HB”|Chỉ tài khoản cục bộ đang dùng. Giữ nguyên tên máy, tên đăng nhập nội bộ và đường dẫn hồ sơ.|BOKG
+region|Giờ Việt Nam và định dạng ngày|UTC+7, dd/MM/yyyy, HH:mm.|BOKG
+timesync|Đồng bộ thời gian|Yêu cầu Internet và dịch vụ Windows Time.
+reg:NumLock|Bật NumLock|Áp dụng vào lần đăng nhập tới.|BOKG
+sticky|Tắt phím tắt Sticky Keys|Không hiện hộp thoại khi nhấn Shift năm lần.
+privacy|Giảm gợi ý và quảng cáo|Tắt mã quảng cáo và đề xuất ứng dụng.
+restore|Tạo điểm khôi phục trước khi chạy|Cần System Protection đã bật.
+wuon|Bật cập nhật tự động|Gỡ cấu hình cập nhật thủ công do WinKit đã đặt.
+wumanual|Chỉ thông báo trước khi tải|Chính sách Windows Pro chưa được quản lý.
+wuoff|Tắt cập nhật tự động|Chính sách Windows Pro. Cần tự kiểm tra bản vá định kỳ.
+checksecurity|Kiểm tra BitLocker, UAC và Defender|Ghi trạng thái bảo vệ vào báo cáo.|BOKG
+disksettings|Quản lý BitLocker ổ Windows|Mở bảng điều khiển để chủ máy quyết định việc giải mã.
+uacsettings|Quản lý UAC|Mở cài đặt Windows để điều chỉnh mức thông báo.
+defender|Quản lý Microsoft Defender|Mở Bảo mật Windows.
+#check|Kiểm tra bàn giao|Chạy kiểm tra và xem báo cáo tại Nhật ký. Các bài kiểm tra vật lý cần người dùng xác nhận.
+info|Cấu hình và số sê-ri|Model, BIOS, CPU, RAM, GPU và hệ điều hành.|BOKG
+disk|Ổ cứng và dung lượng|Trạng thái ổ đĩa, SMART nếu có, dung lượng còn trống.|BOKG
+battery|Pin và nguồn|Dung lượng thiết kế, hiện tại và độ chai khi có dữ liệu.|BOKG
+connect|Thiết bị và kết nối|Card mạng, Wi-Fi, Bluetooth và thiết bị lỗi.|BOKG
+license|Kiểm tra kích hoạt|Windows và Office. Không đọc khóa bản quyền.|BOKG
+pending|Kiểm tra yêu cầu khởi động lại|Tổng kết sau khi cài đặt.|BOKG
+#fix|Sửa lỗi|Chọn hiện tượng, chọn máy in cụ thể khi cần. Chạy từng tác vụ, kiểm tra lại và xem kết quả chi tiết.
+fix2900|Windows 11 không nhận Canon LBP2900|Tìm thiết bị USB, driver phù hợp và kiểm tra dịch vụ in.
+spool|Print Spooler không hoạt động|Khởi động lại dịch vụ in và kiểm tra trạng thái.
+online|Máy in báo Offline|Tiếp tục hàng đợi bị tạm dừng và kiểm tra cổng in.
+queue|Hủy lệnh in bị kẹt|Hủy lệnh trên máy in đã chọn. Không thể khôi phục.
+setprinter|Đặt máy in mặc định|Áp dụng cho người dùng hiện tại.
+paper|Đặt giấy A4|Dùng khi driver hỗ trợ.
+testprint|In một trang thử|Gửi trang kiểm tra đến máy in đã chọn.
+printpdf|Khôi phục Microsoft Print to PDF|Bật tính năng và kiểm tra lại.
+share|Kết nối lại máy in LAN|Nhập đường dẫn máy in chia sẻ đáng tin cậy.
+lan|Kiểm tra thư mục chia sẻ LAN|Kiểm tra máy chủ, cổng SMB và quyền truy cập.
+map|Gắn ổ đĩa mạng|Dùng phiên đăng nhập hiện tại, không lưu mật khẩu.
+dns|Có Wi-Fi nhưng mất Internet|Làm mới bộ nhớ DNS và kiểm tra phân giải tên miền.
+updatefix|Windows Update bị lỗi|Kiểm tra dịch vụ và yêu cầu quét lại cập nhật.
+integrity|Sửa tệp Windows bị hỏng|DISM RestoreHealth, sau đó SFC. Có thể mất nhiều thời gian.
+audio|Dịch vụ âm thanh bị dừng|Khởi động lại Windows Audio và kiểm tra.
+icons|Làm mới biểu tượng|Yêu cầu Explorer cập nhật biểu tượng.
+#tools|Công cụ|Mở trực tiếp các công cụ của Windows và liên kết hỗ trợ.
+#log|Nhật ký|Xem tiến trình và lưu báo cáo bàn giao.
