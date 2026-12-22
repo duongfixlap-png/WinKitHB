@@ -13,7 +13,7 @@ using Microsoft.Win32;
 namespace HB{
 partial class MainWindow {
     Hashtable control;
-    bool allowRestart;
+    bool allowRestart,restartReady;
     DispatcherTimer timer;
     string taskName="",previous="home";
     string Handoff=>Path.Combine(Local,Tech?"technician.plan":"customer.plan");
@@ -120,7 +120,7 @@ partial class MainWindow {
     void Start(Job[] which,string mode,bool restart,bool confirmedSetup=false,int pass=0){
         if(Page!="log")previous=Page;
         running=which;finished=0;statuses.Clear();taskName="Chuẩn bị";lastMode=mode;allowRestart=restart;
-        control=Control();messages.ClearQueue();
+        restartReady=false;control=Control();messages.ClearQueue();
         var req=Request(which,mode);
         if(which.Any(j=>j.Group=="uninstall")){
             var targets=new Hashtable();
@@ -161,8 +161,10 @@ partial class MainWindow {
         taskName=(stopped?"Đã dừng":lastMode=="preview"?"Kết thúc chạy thử":"Kết thúc")+"   ·   "+count+" xong   ·   "+(running.Length-count)+" cần xem lại";
         Note(taskName);
         if(restart)Note("Cần khởi động lại.");
+        restartReady=restart&&lastMode=="install";
+        bool resumeReady=FinishResume(restartReady&&!stopped&&string.IsNullOrEmpty(error));
         Render("log");
-        if(FinishResume(restart&&!stopped&&string.IsNullOrEmpty(error))&&allowRestart)Countdown();
+        if(resumeReady&&allowRestart)Countdown();
     }
     void Countdown(){
         int seconds=60;
@@ -170,18 +172,28 @@ partial class MainWindow {
         var content=Stack();content.Margin=new Thickness(22);prompt.Content=content;
         var label=Add(content,Txt("Khởi động lại sau 60 giây",19,ink,true));
         Add(content,Txt("Lưu tài liệu. Giữ USB đến khi đăng nhập lại để quét thiết bị và kiểm tra trạng thái Windows.",13,grey)).Margin=M(0,8,0,14);
-        Add(content,Btn("Hủy khởi động lại",()=>prompt.Close()));
+        var actions=Add(content,new WrapPanel());
+        Add(actions,Btn("Khởi động lại ngay",()=>prompt.DialogResult=true,"primary"));
+        Add(actions,Btn("Để sau",()=>prompt.Close()));
         var clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
         clock.Tick+=(s,e)=>{label.Text="Khởi động lại sau "+(--seconds)+" giây";if(seconds==0)prompt.DialogResult=true;};
         clock.Start();bool accepted=prompt.ShowDialog()==true;clock.Stop();
         if(!accepted){Note("Đã hủy khởi động lại.");return;}
+        RestartNow();
+    }
+    void RestartNow(){
+        if(busy||!restartReady)return;
         try{
             WriteFile(Path.Combine(Local,"before-reboot.txt"),LogText);
             Sys("shutdown.exe","/r /t 0");
         }catch(Exception e){Note(e.Message);}
     }
     void LogView(){
-        progress=Add(main,Txt(running.Length==0?"Chưa có tác vụ":finished+" / "+running.Length+"    "+taskName,16,ink,true));
+        var summary=Add(main,new DockPanel());
+        if(!busy&&restartReady)Add(summary,Btn("Khởi động lại ngay",()=>{
+            if(Ask("Hãy lưu tài liệu đang mở. Khởi động lại máy ngay bây giờ?","Khởi động lại Windows"))RestartNow();
+        },"primary"),Dock.Right);
+        progress=Add(summary,Txt(running.Length==0?"Chưa có tác vụ":finished+" / "+running.Length+"    "+taskName,16,ink,true));
         bar=Add(main,new ProgressBar{Minimum=0,Maximum=Math.Max(1,running.Length),Value=finished,Foreground=B(blue),Height=7,Margin=M(0,12,0,15)});
         logBox=Add(main,new TextBox{Text=LogText+(lines.Count>0?Environment.NewLine:""),IsReadOnly=true,TextWrapping=TextWrapping.Wrap,FontFamily=new System.Windows.Media.FontFamily("Segoe UI"),FontSize=14,Foreground=B(ink),Background=B(white),Padding=new Thickness(12),BorderBrush=B(line),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Height=Math.Max(310,(ActualHeight>0?ActualHeight:Height)-240)});
         logBox.Loaded+=(s,e)=>logBox.ScrollToEnd();

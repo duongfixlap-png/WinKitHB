@@ -16,8 +16,13 @@ function Get-CimInstance {if($connected){@{DeviceID='USBPRINT\CanonLBP2900287A\F
 function Get-Printer {if($script:queue){@{Name='Canon LBP2900';DriverName='Canon LBP2900';PortName='USB004';PrinterStatus='Normal'}}}
 function Get-ItemProperty {@{PortName=$script:port}}
 function Get-PrinterPort {@{Name='USB004'}}
-function Get-PrinterDriver {}
-function Add-PrinterDriver($Name){if($Name -ne 'Canon LBP2900'){throw 'Driver mismatch'}}
+function Find-CaptStoreInf($sha){return 'C:\Fixture\CNAB4STD.INF'}
+function Get-PrinterDriver {if($registered){@{Name='Canon LBP2900';PrinterEnvironment='Windows x64'}}}
+function Add-PrinterDriver($Name,$InfPath,$PrinterEnvironment){
+    if($Name -ne 'Canon LBP2900' -or $InfPath -ne 'C:\Fixture\CNAB4STD.INF' -or $PrinterEnvironment -ne 'Windows x64'){throw 'Driver mismatch'}
+    $script:registrations++
+    if(!$skipRegister){$script:registered=$true}
+}
 function Add-Printer($Name,$DriverName,$PortName){
     if($PortName -ne 'USB004' -or $Name -ne 'Canon LBP2900' -or $DriverName -ne $Name){throw 'Wrong printer'}
     $script:queue=$true
@@ -47,9 +52,15 @@ try{
     function Find-PublishedInf($length,$sha){$script:published}
     $report='';$wu=0;$downloads=0;$staged=0;$connected=$false;$service='Disabled';$queue=$false
     Canon '2900'
-    if($warned -or $queue -or $wu -or $spools -or $lastArgs -match '/install' -or $staged -ne 1 -or $downloads -ne 1){throw "Staging failed $report"}
+    if($warned -or $queue -or $wu -or !$spools -or !$registered -or $lastArgs -notmatch '/install' -or $staged -ne 1 -or $downloads -ne 1){throw "Staging failed $report"}
     Canon '2900'
-    if($warned -or $staged -ne 1 -or $downloads -ne 1){throw 'Duplicate installation'}
+    if($warned -or $staged -ne 1 -or $downloads -ne 1 -or $registrations -ne 1){throw 'Duplicate installation'}
+    $registered=$false;$skipRegister=$true;$failed=$false
+    try{Canon '2900'}catch{$failed=$_.Exception.Message -like '*Print Spooler*'}
+    if(!$failed){throw 'Missing registration reported success'}
+    $skipRegister=$false
+    Canon '2900'
+    if(!$registered -or $staged -ne 1 -or $downloads -ne 1 -or $queue){throw 'Existing INF repair failed'}
     $connected=$true;$port='USB004';$warned=$false;$service='Manual'
     Canon '2900' $true
     if($warned -or !$queue -or $wu -ne 1 -or $downloads -ne 2 -or $lastArgs -notmatch '/install'){throw "Fallback failed $report"}

@@ -10,12 +10,13 @@ using System.Management.Automation;
 using System.Security.Principal;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.15")]
+[assembly: AssemblyVersion("1.0.0.16")]
 
 namespace HB {
 internal sealed class Job {
@@ -169,6 +170,13 @@ partial class MainWindow:Window {
                     window.Render(p);window.Measure(new Size(1230,810));window.Arrange(new Rect(0,0,1230,810));window.UpdateLayout();
                     output.Add("UI "+p);
                 }
+                foreach(bool ready in new[]{true,false}){
+                    window.restartReady=ready;
+                    window.Render("log");
+                    var buttons=window.main.Children.OfType<DockPanel>().SelectMany(panel=>panel.Children.OfType<Button>());
+                    if(buttons.Any(b=>(b.Content as TextBlock)?.Text=="Khởi động lại ngay")!=ready)throw new Exception("Sai nút khởi động lại");
+                }
+                output.Add("Restart UI OK");
                 var setup=window.JobsFor("home");
 #if TECH
                 Wallpaper.TestImages();
@@ -191,6 +199,7 @@ partial class MainWindow:Window {
                     for(int profile=0;profile<4;profile++){
                         window.Preset(profile);
                         var plan=window.JobsFor("home");
+                        if(plan.Count(j=>j.Id=="canon:2900")!=1)throw new Exception("Thiếu driver Canon 2900");
                         if(plan.Count(j=>j.Id=="region")!=1||plan.Count(j=>j.Id=="timesync")!=1)throw new Exception("Thiếu cấu hình vùng hoặc đồng bộ giờ");
                         if(!plan.Any(j=>j.Id=="cortanaOff")||plan.Any(j=>j.Id=="restoreOff"||j.Id=="restoreOn"))throw new Exception("Sai cấu hình Cortana hoặc System Restore");
                         if(new[]{"winpatch","fontfull","wallpaper","searchIcon","quietApps","cleanPins","client","desktop","networkicon","usericon","appicons","diagnosticMin","backgroundOff"}.Any(id=>plan.Count(j=>j.Id==id)!=1))throw new Exception("Thiếu bước Setup");

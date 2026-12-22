@@ -250,6 +250,7 @@ partial class MainWindow {
         if(p=="fix"||p=="canon"){
             var source=Add(main,new WrapPanel{Margin=M(0,0,0,7)});
             Add(source,Btn("Chọn INF Canon",()=>ChoosePath("Inf","Chọn INF chính hãng đã giải nén")));
+            if(p=="canon")Add(source,Btn("Xem driver đã cài",()=>Sys("printui.exe","/s /t2")));
             if((string)opts["Inf"]!="")Add(source,Btn("Bỏ INF",()=>{opts["Inf"]="";Render(p);}));
             Add(source,Txt((string)opts["Inf"]==""?"LBP2900 tự tải CAPT khi cần. INF chọn tay được ưu tiên.":(string)opts["Inf"],12.5,grey));
         }
