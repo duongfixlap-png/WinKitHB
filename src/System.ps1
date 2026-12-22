@@ -181,7 +181,9 @@ function LocalSetup($key){
         '^gamebar$'{SetValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' AppCaptureEnabled 0;SetValue 'HKCU:\System\GameConfigStore' GameDVR_Enabled 0;break}
         '^trim$'{& "$env:windir\system32\fsutil.exe" behavior query DisableDeleteNotify |ForEach-Object {Log $_};break}
         '^power$'{foreach($a in 'monitor-timeout-dc 5','monitor-timeout-ac 15','standby-timeout-dc 15','standby-timeout-ac 0'){Exec 'powercfg.exe' "/change $a"};break}
-        '^startup$'{Get-CimInstance Win32_StartupCommand|ForEach-Object {Log $_.Name};break}
+        '^startup$'{Invoke-StartupReview 'report';break}
+        '^startupTrim$'{Invoke-StartupReview 'trim';break}
+        '^startupUndo$'{Invoke-StartupReview 'undo';break}
         '^temp$'{
             $n=0
             foreach($f in Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -File -ErrorAction Ignore){

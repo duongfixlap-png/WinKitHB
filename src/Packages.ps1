@@ -152,7 +152,7 @@ function InstallPackageFile($id){
         [void][IO.Directory]::CreateDirectory($dir)
         Copy-Item -Path (Join-Path $exe.DirectoryName '*') -Destination $dir -Recurse -Force
         Shortcut 'EVKey' "$dir\EVKey64.exe"
-        if($opt.AutoKey){Shortcut 'EVKey' "$dir\EVKey64.exe" 'Startup'}
+        if($opt.AutoKey -and $tasks -notcontains 'startupTrim'){Shortcut 'EVKey' "$dir\EVKey64.exe" 'Startup'}
         return
     }
     $flags=@{

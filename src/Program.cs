@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.7")]
+[assembly: AssemblyVersion("1.0.0.8")]
 
 namespace HB {
 internal sealed class Job {
@@ -130,7 +130,7 @@ partial class MainWindow:Window {
             if(leave)js.Add(client);
             js.Add(new Job("setupUac","Tắt UAC sau khi khởi động lại","setup"));
         }
-        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="rescan"?99:j.Id=="client"?100:j.Id=="setupUac"?101:0).ToArray();
+        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="startupTrim"?97:j.Id=="startup"?98:j.Id=="rescan"?99:j.Id=="client"?100:j.Id=="setupUac"?101:0).ToArray();
     }
     Hashtable Request(Job[] js,string mode){
         var o=(Hashtable)opts.Clone();
@@ -163,6 +163,15 @@ partial class MainWindow:Window {
                     output.Add("UI "+p);
                 }
                 var setup=window.JobsFor("home");
+                if(Tech){
+                    for(int profile=0;profile<4;profile++){
+                        window.Preset(profile);
+                        var plan=window.JobsFor("home");
+                        int trim=Array.FindIndex(plan,j=>j.Id=="startupTrim");
+                        if(trim<0||plan.Skip(trim).Any(j=>j.Download)||!plan.Any(j=>j.Id=="app:lamquangminh.EVKey"))throw new Exception("Sai thứ tự khởi động");
+                    }
+                    window.Preset(1);
+                }
                 if(setup.Count(j=>j.Id=="setupUac")!=(Tech?1:0)||(Tech&&setup.Last().Id!="setupUac")||window.JobsFor("system").Any(j=>j.Id=="setupUac"))throw new Exception("Sai phạm vi Setup");
                 var all=window.jobs.Where(j=>Tech||j.Id!="client").Concat(setup.Where(j=>j.Id=="setupUac")).ToArray();
                 var ctrl=Control();

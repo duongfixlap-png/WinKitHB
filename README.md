@@ -37,6 +37,14 @@ Cả hai bản tự kiểm tra GitHub Releases khi mở. Nếu có bản mới, 
 
 Ứng dụng không nhúng thông tin đăng nhập GitHub. Máy khách chỉ yêu cầu thông tin bản phát hành và tệp đã ký tương ứng. Các trình cài ứng dụng và công cụ Windows kết nối tới nguồn riêng của chúng.
 
+## Ứng dụng khởi động cùng Windows
+
+Bốn cấu hình Setup có sẵn đều chọn **Hiệu năng → Giữ EVKey, tắt ứng dụng khởi động không cần thiết**. Với cấu hình tùy chỉnh đã lưu trước 1.0.0.8, chọn thêm mục này rồi lưu lại. Bản khách chạy riêng trong Hiệu năng. Việc mở hay cập nhật WinKit không tự thay đổi Startup.
+
+Sau khi cài phần mềm, WinKit giữ EVKey và tắt tự mở các ứng dụng phổ biến nhận diện được như Zalo, Teams, trình duyệt, OneDrive và Google Drive. Mở ứng dụng đồng bộ thủ công khi cần. Phạm vi gồm Run, Run32, thư mục Startup và một số tác vụ khởi động của ứng dụng Store. Mục dùng chung có thể ảnh hưởng các tài khoản khác. WinKit giữ lại mục chưa nhận diện và không sửa dịch vụ hay lịch tác vụ.
+
+Chọn **Rà soát ứng dụng khởi động** để xem trạng thái. **Khôi phục mục đã tắt** chỉ hoàn tác các trạng thái WinKit đã tắt và còn khớp bản ghi. Thay đổi có hiệu lực từ lần đăng nhập sau. Ứng dụng có thể tạo lại mục khởi động khi cập nhật.
+
 ## Gỡ ứng dụng trên hai phiên bản
 
 Mở **Gỡ ứng dụng** ở thanh bên. WinKit đọc danh sách phần mềm Windows đã đăng ký và gói Store của người dùng hiện tại. Tìm theo tên hoặc nhà phát hành, sắp xếp theo tên, dung lượng ước tính hoặc ngày cài nếu có. **Chọn ứng dụng cài sẵn** đánh dấu các gói thuộc danh sách trong Dọn dẹp. Kiểm tra cả những mục đã chọn nằm ngoài bộ lọc trước khi xác nhận.
@@ -55,6 +63,7 @@ Máy dựng cần Windows x64, Windows PowerShell 5.1, PowerShell 7 và .NET SDK
 powershell.exe -NoProfile -File .\tests\Plans.ps1
 powershell.exe -NoProfile -File .\tests\OfficeMedia.ps1
 powershell.exe -NoProfile -File .\tests\Setup.ps1
+powershell.exe -NoProfile -File .\tests\Startup.ps1
 powershell.exe -NoProfile -File .\tests\Uninstall.ps1
 powershell.exe -NoProfile -File .\tests\Remnants.ps1
 powershell.exe -NoProfile -File .\tests\Canon.ps1 -Online

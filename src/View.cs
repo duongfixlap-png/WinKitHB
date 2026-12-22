@@ -276,6 +276,10 @@ partial class MainWindow {
         if(p=="cache")Add(row,Btn("Mở thư mục",()=>{var dir=Path.Combine(Root,"Packages");Directory.CreateDirectory(dir);Open(dir);}));
         if(p=="apps")Add(row,Btn("Trang Cục Thuế",()=>Open("https://dichvucong.gdt.gov.vn/tthc/trogiup/views"),"link"));
         if(p=="features")Add(row,Btn("Quản lý trong Windows",()=>Sys("optionalfeatures.exe"),"link"));
+        if(p=="perf"){
+            Add(row,Btn("Ứng dụng khởi động",()=>Open("ms-settings:startupapps")));
+            Add(row,Btn("Khôi phục mục đã tắt",()=>Confirm(new[]{new Job("startupUndo","Khôi phục các mục khởi động WinKit đã tắt","perf")},"install"),"soft"));
+        }
         Add(main,Box(list,white,10,5,true));
         foreach(var j in js){
             var item=new DockPanel{Margin=M(10,8,8,8)};

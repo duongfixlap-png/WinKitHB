@@ -27,7 +27,7 @@ try{
     $pkgs+=@{key='unicode';type='font';name='Noto Sans';url='https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf';sha='BFB7BB691513F12E734DC346C03A03F784912432D7E3FA8E56EFCF906FE86B3D';version='Noto Sans'}
     foreach($p in $pkgs){if($p.sha -notmatch '^[a-f0-9]{64}$' -or $p.url -notlike 'https://*'){throw "Bad manifest $($p.key)"}}
     $pkgs|ConvertTo-Json -Depth 5|Set-Content obj\catalog.json -Encoding utf8
-    $parts='Packages','Device','System','Uninstall'|ForEach-Object {Get-Content "src\$_.ps1" -Raw}
+    $parts='Packages','Device','System','Uninstall','Startup'|ForEach-Object {Get-Content "src\$_.ps1" -Raw}
     (Get-Content src\Engine.ps1 -Raw).Replace('#modules',($parts -join [Environment]::NewLine))|Set-Content obj\engine.ps1 -Encoding utf8BOM
     & powershell.exe -NoProfile -NonInteractive -Command '$e=$null; $null=[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path obj\engine.ps1),[ref]$null,[ref]$e); if($e.Count){$e|ForEach-Object { Write-Host $_.Message $_.Extent.Text};exit 1}'
     if($LASTEXITCODE){throw 'PowerShell syntax error'}

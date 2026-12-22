@@ -70,7 +70,8 @@ reg:GameMode|Game Mode|Bật chế độ trò chơi.|G
 gamebar|Tắt ghi hình nền|Không tắt Xbox.|BOKG
 trim|Kiểm tra TRIM|Đọc trạng thái thông báo xóa của hệ thống tệp.|BOKG
 power|Thời gian tắt màn hình và ngủ|Pin 5 / 15 phút, cắm điện 15 phút / không ngủ.
-startup|Rà soát ứng dụng khởi động|Liệt kê mục Startup trong báo cáo.
+startupTrim|Giữ EVKey, tắt ứng dụng khởi động không cần thiết|Tắt tự mở Zalo, Teams, Zoom, OneDrive, Google Drive, trình duyệt và các ứng dụng phổ biến. Giữ mục hệ thống và mục chưa nhận diện.|BOKG
+startup|Rà soát ứng dụng khởi động|Liệt kê trạng thái bật hoặc tắt trong nhật ký.
 #clean|Dọn dẹp|Giữ lại Downloads, Windows.old và dữ liệu cá nhân. Chọn riêng từng ứng dụng cần gỡ.
 temp|Dọn tệp tạm cũ|Chỉ xóa tệp rời trong Temp quá 7 ngày, bỏ qua tệp bận và liên kết.|BOKG
 delivery|Dọn bộ nhớ đệm cập nhật|Delivery Optimization nếu có.
