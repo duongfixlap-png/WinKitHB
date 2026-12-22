@@ -290,6 +290,10 @@ partial class MainWindow {
             var cb=Add(item,Check("",p=="cache"?j.Cache:j.Selected,v=>{
                 if(p=="cache"){j.Cache=v;Foot();return;}
                 j.Selected=v;Profile=4;
+                if(v&&new[]{"restore","restoreOn","restoreOff"}.Contains(j.Id)){
+                    foreach(var other in js.Where(o=>o!=j&&new[]{"restore","restoreOn","restoreOff"}.Contains(o.Id)))other.Selected=false;
+                    double y=view.VerticalOffset;Render(p);view.ScrollToVerticalOffset(y);return;
+                }
                 if(v&&(j.Id=="searchIcon"||j.Id=="reg:TaskbarSearch")){
                     jobs.Single(o=>o.Id==(j.Id=="searchIcon"?"reg:TaskbarSearch":"searchIcon")).Selected=false;
                     double y=view.VerticalOffset;Render(p);view.ScrollToVerticalOffset(y);return;

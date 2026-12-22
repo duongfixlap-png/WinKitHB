@@ -223,6 +223,8 @@ function LocalSetup($key){
         '^sticky$'{SetValue 'HKCU:\Control Panel\Accessibility\StickyKeys' Flags '506' String;break}
         '^privacy$'{SetValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' Enabled 0;SetValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' SystemPaneSuggestionsEnabled 0;break}
         '^restore$'{Checkpoint-Computer -Description 'WinKit HB' -RestorePointType MODIFY_SETTINGS;break}
+        '^restore(On|Off)$'{Set-HBRestore $key;break}
+        '^cortanaOff$'{Set-HBCortana;break}
         '^wu(on|off|manual)$'{ChangeUpdateMode $key;break}
         '^disksettings$'{Start-Process "$env:windir\System32\control.exe" -ArgumentList '/name Microsoft.BitLockerDriveEncryption';Warn 'Kiểm tra và quyết định tại bảng điều khiển BitLocker.';break}
         '^setupUac$'{Set-SetupUac;break}

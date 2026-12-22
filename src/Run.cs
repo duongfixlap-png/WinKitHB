@@ -72,6 +72,7 @@ partial class MainWindow {
             return;
         }
         bool Has(string s)=>which.Any(j=>j.Id==s);
+        if(which.Count(j=>new[]{"restore","restoreOn","restoreOff"}.Contains(j.Id))>1){Alert("Chỉ chọn một tác vụ System Restore trong một lượt.");return;}
         if(install&&which.Any(j=>new[]{"share","lan","map"}.Contains(j.Id))&&!Ask("Chỉ kết nối máy chủ nội bộ đáng tin cậy. Windows sẽ dùng tài khoản hiện tại. Kết nối tới "+opts["Share"]+"?"))return;
         if(Has("high")&&Has("balanced")||which.Count(j=>new[]{"wuon","wuoff","wumanual"}.Contains(j.Id))>1){Alert("Chỉ chọn một chế độ nguồn và một chế độ cập nhật.");return;}
         if(Has("office")&&mode!="install"&&(string)opts["Iso"]!=""){Alert("Vào Microsoft Office và chọn Dùng ODT trước khi tải kho.");return;}
@@ -79,6 +80,7 @@ partial class MainWindow {
         if(new[]{"share","lan","map"}.Any(Has)&&!((string)opts["Share"]).StartsWith(@"\\")){Alert(@"Điền đường dẫn \\máy-chủ\tên-chia-sẻ đáng tin cậy.");return;}
         if(install&&Has("office")&&string.IsNullOrEmpty((string)opts["Iso"])&&((string)opts["Year"]=="2016"&&(string)opts["Edition"]=="Volume")){Alert("Office 2016 Volume cần ISO. Với bộ Retail hãy chọn Retail.");return;}
         string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
+        if(Has("restoreOff"))notice+="\nTắt System Restore trên ổ Windows nếu chưa có điểm khôi phục. Máy sẽ không tạo được điểm mới cho đến khi bật lại.";
         if(Has("winpatch"))notice+="\nCài bản vá Windows và .NET. Có thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.";
         if(Tech&&install&&(Page=="home"||Page=="drivers"))notice+="\nGiữ USB để WinKit chạy tiếp sau khi khởi động lại và đăng nhập, tối đa 3 lần.";
         if(Has("client"))notice+="\nĐể lại HoTroHB.exe và lối tắt trên Desktop của "+Environment.UserName+".";
@@ -101,7 +103,8 @@ partial class MainWindow {
         var dialog=new Window{Title="Xác nhận • "+which.Length+" tác vụ",Owner=this,Width=600,Height=Math.Min(610,SystemParameters.WorkArea.Height-35),Background=B(wash),WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var body=new DockPanel{Margin=new Thickness(20)};dialog.Content=body;
         var buttons=Add(body,Stack(true),Dock.Bottom);buttons.Margin=M(0,12);
-        Add(buttons,Btn(Has("setupUac")?"Chạy và tắt UAC":which.Any(j=>j.Group=="uninstall")?"Xác nhận gỡ":install?"Xác nhận chạy":"Tải về kho",()=>dialog.DialogResult=true,"primary"));
+        string startText=Has("restoreOff")?(Has("setupUac")?"Tắt UAC và System Restore":"Chạy và tắt System Restore"):Has("setupUac")?"Chạy và tắt UAC":which.Any(j=>j.Group=="uninstall")?"Xác nhận gỡ":install?"Xác nhận chạy":"Tải về kho";
+        Add(buttons,Btn(startText,()=>dialog.DialogResult=true,"primary"));
         Add(buttons,Btn("Quay lại",()=>dialog.Close()));
         Add(buttons,Btn("Chạy thử không thay đổi",()=>{mode="preview";dialog.DialogResult=true;},"link"));
         Add(body,new ScrollViewer{Content=Box(Txt(notice,14,ink),pale,9,12),MaxHeight=dialog.Height*0.51,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},Dock.Top).Margin=M(0,0,0,12);
@@ -125,6 +128,7 @@ partial class MainWindow {
             req["Targets"]=targets;req["Admin"]=Admin;req["Removed"]=removedApps;
         }
         req["ConfirmedSetup"]=confirmedSetup;
+        req["ConfirmRestoreOff"]=mode=="install"&&Admin&&pass==0&&which.Any(j=>j.Id=="restoreOff");
         if(Tech&&Admin&&mode=="install"&&(confirmedSetup||pass>0||Page=="drivers"&&which.Any(j=>j.Id=="wu"||j.Id=="winpatch")))BeginResume(pass);
         busy=true;Render("log");
         Note("── "+DateTime.Now.ToString("dd/MM/yyyy")+" · "+(mode=="preview"?"CHẠY THỬ":mode=="install"?"THỰC HIỆN":"TẢI KHO")+" · "+running.Length+" tác vụ ──");

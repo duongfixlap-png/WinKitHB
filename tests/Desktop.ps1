@@ -28,6 +28,37 @@ if($values.Count){throw 'Managed device'}
 $domain=$false;$prior=0;$edition='Professional'
 Set-HBPrivacy 'diagnosticMin' 26100
 if($values.ContainsKey('AllowTelemetry')){throw 'Overrode stricter setting'}
+function Get-AppxPackage {if($present){@{Name='Cortana'}}}
+function Get-ItemPropertyValue {return $values.AllowCortana}
+function Get-ComputerRestorePoint {if($points){@{SequenceNumber=1}}}
+function Disable-ComputerRestore($Drive,$Confirm){if($Drive -ne ($env:SystemDrive+'\')){throw 'Wrong drive'};$script:disabled++}
+function Enable-ComputerRestore($Drive){if($Drive -ne ($env:SystemDrive+'\')){throw 'Wrong drive'};$script:enabled++}
+$values=@{};$present=$false
+Set-HBCortana
+if($values.ContainsKey('AllowCortana')){throw 'Missing app'}
+$present=$true;$edition='Core';$warning=$false
+Set-HBCortana
+if(!$warning -or $values.ContainsKey('AllowCortana')){throw 'Home Cortana'}
+$edition='Professional'
+Set-HBCortana
+if($values.AllowCortana -ne 0 -or $values.ShowCortanaButton -ne 0){throw 'Cortana policy'}
+$disabled=0;$enabled=0;$req=@{ConfirmRestoreOff=$true};$mode='install';$tasks=@('restoreOff')
+$points=$true;Set-HBRestore 'restoreOff'
+$points=$false;$domain=$true;Set-HBRestore 'restoreOff'
+$domain=$false
+foreach($case in 'preview','conflict','noConsent'){
+    $req.ConfirmRestoreOff=$case -ne 'noConsent'
+    $tasks=if($case -eq 'conflict'){@('restore','restoreOff')}else{@('restoreOff')}
+    $mode=if($case -eq 'preview'){'preview'}else{'install'}
+    $rejected=$false
+    try{Set-HBRestore 'restoreOff'}catch{$rejected=$true}
+    if(!$rejected){throw "Expected rejection $case"}
+}
+if($disabled -or $enabled){throw 'Unexpected restore setting'}
+$req.ConfirmRestoreOff=$true
+Set-HBRestore 'restoreOff'
+Set-HBRestore 'restoreOn'
+if($disabled -ne 1 -or $enabled -ne 1){throw 'Expected both restore actions'}
 $personal=Join-Path $base ('obj\desktop-'+[guid]::NewGuid().ToString('N'))
 $shared=Join-Path $personal 'Public'
 $control=@{Cancel=$false}

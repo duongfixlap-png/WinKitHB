@@ -98,6 +98,9 @@ reg:NumLock|Bật NumLock|Áp dụng vào lần đăng nhập tới.|BOKG
 sticky|Tắt phím tắt Sticky Keys|Không hiện hộp thoại khi nhấn Shift năm lần.
 privacy|Giảm gợi ý và quảng cáo|Tắt mã quảng cáo và đề xuất ứng dụng.
 restore|Tạo điểm khôi phục trước khi chạy|Cần System Protection đã bật.
+restoreOff|Tắt System Restore trên ổ Windows|Chỉ khi chưa có điểm khôi phục. Không thể tạo điểm mới cho đến khi bật lại.
+restoreOn|Bật lại System Restore trên ổ Windows|Cho phép tạo điểm khôi phục mới.
+cortanaOff|Tắt trợ lý Cortana|Ẩn nút Cortana và áp dụng chính sách khi được hỗ trợ. Giữ Windows Search.|BOKG
 wuon|Bật cập nhật tự động|Gỡ cấu hình cập nhật thủ công do WinKit đã đặt.
 wumanual|Chỉ thông báo trước khi tải|Chính sách Windows Pro chưa được quản lý.
 wuoff|Tắt cập nhật tự động|Chính sách Windows Pro. Cần tự kiểm tra bản vá định kỳ.

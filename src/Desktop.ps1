@@ -26,6 +26,36 @@
         }
     }
 }
+function Set-HBCortana {
+    $advanced='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+    SetValue $advanced 'ShowCortanaButton' 0
+    $pkg=Get-AppxPackage -Name 'Microsoft.549981C3F5F10' -ErrorAction Stop
+    $legacy=Get-AppxPackage -Name 'Microsoft.Windows.Cortana' -ErrorAction Stop
+    if(!$pkg -and !$legacy){Log 'Không phát hiện Cortana trong tài khoản hiện tại. Giữ nguyên Windows Search.';return}
+    if((Get-CimInstance Win32_ComputerSystem).PartOfDomain -ne $false){Warn 'Chỉ ẩn nút Cortana. Máy thuộc miền hoặc chưa xác định được trạng thái miền.';return}
+    $edition=(Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
+    if($edition -match '^Core'){Warn 'Đã ẩn nút Cortana. Windows Home không hỗ trợ chính sách tắt Cortana.';return}
+    $policy='HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search'
+    SetValue $policy 'AllowCortana' 0
+    if((Get-ItemPropertyValue -LiteralPath $policy -Name AllowCortana) -ne 0){throw 'Không lưu được chính sách Cortana.'}
+    Log 'Đã đặt chính sách tắt Cortana. Vẫn có thể tìm kiếm tệp và ứng dụng sau khi đăng nhập lại.'
+}
+function Set-HBRestore($action){
+    if($mode -ne 'install' -or $action -notin 'restoreOn','restoreOff'){throw 'Chế độ System Restore không hợp lệ.'}
+    if((Get-CimInstance Win32_ComputerSystem).PartOfDomain -ne $false){Warn 'Không thay đổi System Restore trên máy thuộc miền hoặc chưa rõ trạng thái miền.';return}
+    if($env:SystemDrive -notmatch '^[A-Z]:$'){throw 'Không xác định được ổ Windows.'}
+    $drive=$env:SystemDrive+'\'
+    if($action -eq 'restoreOn'){
+        Enable-ComputerRestore -Drive $drive -ErrorAction Stop
+        Log "Windows đã nhận yêu cầu bật System Restore trên $drive"
+        return
+    }
+    if($req.ConfirmRestoreOff -ne $true -or $tasks -contains 'restore' -or $tasks -contains 'restoreOn'){throw 'Thiếu xác nhận hoặc xung đột tác vụ System Restore.'}
+    $points=@(Get-ComputerRestorePoint -ErrorAction Stop)
+    if($points.Count){Warn "Đã có $($points.Count) điểm khôi phục. Giữ nguyên System Restore để bảo toàn các điểm này.";return}
+    Disable-ComputerRestore -Drive $drive -Confirm:$false -ErrorAction Stop
+    Log "Windows đã nhận yêu cầu tắt System Restore trên $drive Bật lại trước khi tạo điểm khôi phục."
+}
 function Find-HBApp($exe,$relative){
     foreach($hive in 'HKCU:\SOFTWARE','HKLM:\SOFTWARE','HKLM:\SOFTWARE\WOW6432Node'){
         $rk=Get-Item -LiteralPath "$hive\Microsoft\Windows\CurrentVersion\App Paths\$exe" -ErrorAction Ignore

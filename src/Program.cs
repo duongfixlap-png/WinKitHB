@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.12")]
+[assembly: AssemblyVersion("1.0.0.13")]
 
 namespace HB {
 internal sealed class Job {
@@ -191,6 +191,7 @@ partial class MainWindow:Window {
                     for(int profile=0;profile<4;profile++){
                         window.Preset(profile);
                         var plan=window.JobsFor("home");
+                        if(!plan.Any(j=>j.Id=="cortanaOff")||plan.Any(j=>j.Id=="restoreOff"||j.Id=="restoreOn"))throw new Exception("Sai cấu hình Cortana hoặc System Restore");
                         if(new[]{"winpatch","fontfull","wallpaper","searchIcon","quietApps","cleanPins","client","desktop","networkicon","usericon","appicons","diagnosticMin","backgroundOff"}.Any(id=>plan.Count(j=>j.Id==id)!=1))throw new Exception("Thiếu bước Setup");
                         int trim=Array.FindIndex(plan,j=>j.Id=="startupTrim");
                         if(trim<0||plan.Skip(trim).Any(j=>j.Download)||!plan.Any(j=>j.Id=="app:lamquangminh.EVKey"))throw new Exception("Sai thứ tự khởi động");

@@ -20,6 +20,10 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 
 ## Bộ font và giao diện
 
+Trong **Hệ thống & bảo mật**, bốn cấu hình có sẵn chọn tắt Cortana khi Windows hỗ trợ chính sách này. Trên Home, WinKit chỉ ẩn nút. Nếu không có Cortana, WinKit ghi nhận và bỏ qua. Windows Search vẫn hoạt động.
+
+Tắt System Restore là tùy chọn riêng, mặc định bỏ chọn. WinKit chỉ gửi yêu cầu cho ổ Windows khi chưa có điểm khôi phục và người dùng xác nhận. Nếu đã có điểm khôi phục hoặc không đọc được danh sách, WinKit không tắt. Bật lại System Restore trước khi chọn tạo điểm khôi phục trong quy trình gỡ ứng dụng.
+
 Từ 1.0.0.12, bốn cấu hình có sẵn hiển thị This PC, Control Panel, Thùng rác, Network và thư mục người dùng. WinKit tạo lối tắt cho Word, Excel, PowerPoint, Chrome, Cốc Cốc, Zalo, EVKey và UltraViewer nếu tìm thấy ứng dụng và chưa có lối tắt cùng tên trên Desktop riêng hoặc chung.
 
 Trong **Hiệu năng**, WinKit yêu cầu mức dữ liệu chẩn đoán thấp nhất mà Windows hỗ trợ và hạn chế ứng dụng Windows chạy nền. Home có thể không áp dụng hết chính sách. Ứng dụng thư và trò chuyện có thể chậm đồng bộ. Các thao tác này không dừng dịch vụ hay tiến trình desktop. Máy thuộc miền được bỏ qua. Kiểm tra BitLocker chỉ đọc trạng thái, không tự thay đổi mã hóa.
