@@ -48,7 +48,8 @@ partial class MainWindow {
             if((j.Group=="canon"||j.Id=="fix2900")&&!string.IsNullOrEmpty((string)opts["Inf"]))result.AppendLine("     INF dự phòng • "+opts["Inf"]);
             if(j.Id=="office"){
                 var extra=jobs.Where(t=>t.Selected&&new[]{"outlook","access","onenote"}.Contains(t.Id)).Select(t=>t.Name);
-                result.AppendLine((string)opts["Iso"]==""?"     "+opts["Year"]+" "+opts["Edition"]+" "+opts["Arch"]+"-bit "+opts["Language"]+"   "+string.Join(", ",extra):"     "+opts["Iso"]);
+                if((string)opts["Iso"]!="")result.AppendLine("     "+opts["Iso"]+"   ·   MSI dùng cấu hình của đĩa.");
+                result.AppendLine("     Click-to-Run • "+opts["Year"]+" "+opts["Edition"]+" "+opts["Arch"]+"-bit "+opts["Language"]+"   "+string.Join(", ",extra));
             }
             if((j.Id=="esign"||j.Id=="itax"||j.Group=="fonts")&&opts[j.Id]!=null)result.AppendLine("     "+opts[j.Id]);
         }
@@ -77,6 +78,7 @@ partial class MainWindow {
         if(install&&Has("office")&&string.IsNullOrEmpty((string)opts["Iso"])&&((string)opts["Year"]=="2016"&&(string)opts["Edition"]=="Volume")){Alert("Office 2016 Volume cần ISO. Với bộ Retail hãy chọn Retail.");return;}
         string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
         if(Has("officePurge"))notice+="\nGỡ toàn bộ Office Click-to-Run, kể cả Project, Visio và mọi ngôn ngữ. Lưu tài liệu và đóng ứng dụng Office trước. Bộ MSI cũ cần gỡ riêng.";
+        if(install&&Has("office"))notice+="\nXác nhận chạy đồng nghĩa với đồng ý điều khoản cấp phép Microsoft Office để cài tự động. Lưu tài liệu và đóng Office trước.";
         if(which.Any(j=>j.Target!=null))notice+="\nCó thể mất dữ liệu và cài đặt của ứng dụng. Đóng chương trình trước khi gỡ. Một số trình gỡ sẽ hỏi thêm.";
         if(Has("removePoint"))notice+="\nNếu không tạo được điểm khôi phục mới, WinKit sẽ dừng trước khi gỡ.";
         if(Has("setupUac"))notice+="\nTắt UAC cho toàn máy sau khi khởi động lại. Ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Chỉ xác nhận khi chủ máy đồng ý. Giữ nguyên BitLocker.";

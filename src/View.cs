@@ -244,7 +244,7 @@ partial class MainWindow {
                 Add(config,Btn("Chọn ISO / IMG",()=>ChoosePath("Iso","Chọn bộ cài Office")));
                 Add(config,Btn("Dùng ODT",()=>{opts["Iso"]="";Render(Page);},"link"));
             }
-            if(p=="office")Add(main,Txt((string)opts["Iso"]==""?"ODT  ·  Office Professional Plus. Chọn đúng phiên bản đã được cấp phép.":"ISO  ·  "+opts["Iso"]+"  ·  dùng lựa chọn của bộ cài gốc.",13,grey)).Margin=M(0,0,0,8);
+            if(p=="office")Add(main,Txt((string)opts["Iso"]==""?"ODT  ·  Office Professional Plus. Chọn đúng phiên bản đã được cấp phép.":"ISO  ·  "+opts["Iso"]+"\nClick-to-Run dùng cấu hình đã chọn và cần ODT trong kho hoặc Internet. MSI dùng bộ ứng dụng và ngôn ngữ trên đĩa.",13,grey)).Margin=M(0,0,0,8);
         }
         if(p=="fix"||p=="canon"){
             var source=Add(main,new WrapPanel{Margin=M(0,0,0,7)});

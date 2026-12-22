@@ -176,6 +176,38 @@ function Shortcut($label,$file,$where='Desktop'){
 function TrustedSetup($file,$vendor){
     if(!(SignedBy $file $vendor)){throw "Không xác nhận được chữ ký số của $file"}
 }
+function Install-OfficeMedia($media){
+    $arch=$opt.Arch
+    $lang=$opt.Language
+    $platform=if($arch -eq '64'){'x64'}else{'x86'}
+    $locations=@((Join-Path $media $platform),$media)
+    foreach($dir in $locations){
+        $data=Join-Path $dir 'Office\Data'
+        if([IO.Directory]::Exists($data)){
+            $versions=@(Get-ChildItem -LiteralPath $data -Directory |Where-Object {$_.Name -match '^16\.0\.\d{1,6}\.\d{1,6}$'} |Sort-Object {[version]$_.Name} -Descending)
+            $compatible=@($versions|Where-Object {[IO.File]::Exists((Join-Path $_.FullName "stream.$platform.x-none.dat"))})
+            if(!$compatible.Count){throw "ISO thiếu dữ liệu Office $arch-bit. Kiểm tra lựa chọn 32/64-bit."}
+            $selected=$compatible|Where-Object {[IO.File]::Exists((Join-Path $_.FullName "stream.$platform.$lang.dat"))}|Select-Object -First 1
+            if(!$selected){throw "ISO thiếu ngôn ngữ $lang cho Office $arch-bit. Chọn đúng ngôn ngữ hoặc dùng ODT trực tuyến."}
+            Log "ISO Click-to-Run • $($selected.Name) • $arch-bit • $lang. Chuẩn bị Office Deployment Tool."
+            Invoke-OfficeOdt $dir $selected.Name
+            return
+        }
+        $setup=Join-Path $dir 'setup.exe'
+        if(![IO.File]::Exists($setup)){continue}
+        foreach($sku in 'ProPlus','Standard'){
+            if(![IO.File]::Exists((Join-Path $dir "$sku.WW\$($sku)WW.msi"))){continue}
+            TrustedSetup $setup '^Microsoft Corporation$'
+            $cfg=Join-Path $work 'OfficeMSI.xml'
+            $xml='<Configuration Product="'+$sku+'"><Display Level="none" CompletionNotice="no" SuppressModal="yes" AcceptEula="yes"/><Setting Id="SETUP_REBOOT" Value="Never"/></Configuration>'
+            [IO.File]::WriteAllText($cfg,$xml)
+            Log "ISO MSI • $sku • Cài tự động theo bộ cài trên đĩa."
+            Exec $setup ('/config '+(QuotePath $cfg)) @(0,3010) 150
+            return
+        }
+    }
+    throw "Không nhận diện được bộ cài tự động Office $arch-bit. Kiểm tra ISO Microsoft hoặc chọn Dùng ODT. Không mở trình cài thủ công."
+}
 function InstallOffice {
     $year=$opt.Year
     $arch=$opt.Arch
@@ -187,19 +219,27 @@ function InstallOffice {
         if(![IO.File]::Exists($src) -or [IO.Path]::GetExtension($src) -notin '.iso','.img'){throw 'Không tìm thấy ISO/IMG đã chọn.'}
         $mounted=$false
         try{
-            $img=Get-DiskImage -ImagePath $src
-            if(!$img.Attached){$img=Mount-DiskImage -ImagePath $src -PassThru;$mounted=$true}
-            $vol=$img|Get-Volume|Where-Object DriveLetter|Select-Object -First 1
+            $img=Get-DiskImage -ImagePath $src -StorageType ISO
+            if(!$img.Attached){$img=Mount-DiskImage -ImagePath $src -StorageType ISO -PassThru;$mounted=$true}
+            for($attempt=0;$attempt -lt 20;$attempt++){
+                $vol=$img|Get-Volume -ErrorAction SilentlyContinue|Where-Object DriveLetter|Select-Object -First 1
+                if($vol){break}
+                Start-Sleep -Milliseconds 500
+            }
             if(!$vol){throw 'Không đọc được ổ đĩa ảo.'}
             $base="$($vol.DriveLetter):\"
-            $setup=Join-Path $base "Office\Setup$arch.exe"
-            if(![IO.File]::Exists($setup)){$setup=Join-Path $base 'setup.exe'}
-            TrustedSetup $setup '^Microsoft Corporation$'
-            Log 'Dùng cấu hình của ISO. Chờ trình cài gốc hoàn tất.'
-            Exec $setup '' @(0,3010) 120
-        }finally{if($mounted){Dismount-DiskImage -ImagePath $src|Out-Null}}
+            if($mode -ne 'install'){throw 'Chỉ dùng ISO khi cài Office.'}
+            Install-OfficeMedia $base
+        }finally{if($mounted){Dismount-DiskImage -ImagePath $src -StorageType ISO|Out-Null}}
         return
     }
+    Invoke-OfficeOdt
+}
+function Invoke-OfficeOdt([string]$mediaRoot='',[string]$mediaVersion=''){
+    $year=$opt.Year
+    $arch=$opt.Arch
+    $lang=$opt.Language
+    $edition=$opt.Edition
     if($year -eq '2016' -and $edition -eq 'Volume'){throw 'Office 2016 Volume cần bộ cài ISO MSI. Chọn Retail nếu đúng giấy phép.'}
     $odt=GetPackage $packages['Microsoft.OfficeDeploymentTool'] ($mode -eq 'refresh')
     $bin=Join-Path $work 'ODT'
@@ -220,8 +260,15 @@ function InstallOffice {
     $file=Join-Path $work 'Office.xml'
     function ConfigXml($folder){
         $escaped=[Security.SecurityElement]::Escape($folder)
-        $cfg='<Configuration><Add OfficeClientEdition="'+$arch+'" Channel="'+$channel+'" SourcePath="'+$escaped+'"><Product ID="'+$product+'"><Language ID="'+$lang+'"/>'+$exclude+'</Product></Add><Display Level="None" AcceptEULA="TRUE"/></Configuration>'
+        $versionAttr=if($mediaVersion){' Version="'+$mediaVersion+'" AllowCdnFallback="False"'}else{''}
+        $cfg='<Configuration><Add OfficeClientEdition="'+$arch+'" Channel="'+$channel+'" SourcePath="'+$escaped+'"'+$versionAttr+'><Product ID="'+$product+'"><Language ID="'+$lang+'"/>'+$exclude+'</Product></Add><Display Level="None" AcceptEULA="TRUE"/></Configuration>'
         [IO.File]::WriteAllText($file,$cfg)
+    }
+    if($mediaRoot){
+        ConfigXml $mediaRoot
+        Log "Đang cài tự động $product từ ISO. Giữ ổ đĩa ảo đến khi kết thúc."
+        Exec $setup ('/configure '+(QuotePath $file)) @(0,3010) 150
+        return
     }
     try{
         [void][IO.Directory]::CreateDirectory($source)

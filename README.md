@@ -22,7 +22,7 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 
 - Thư mục Packages nằm cạnh bản kỹ thuật viên. Chọn **Kho phần mềm → Tải phần thiếu** để chuẩn bị trước. **Cập nhật kho** thử lấy bản WinGet mới hoặc dùng danh mục đã kiểm tra. Không phải mọi ứng dụng đều có bộ cài hoàn toàn offline. Các bản WinGet không khớp mã kiểm tra hoặc nhà phát hành dự kiến có thể cần cập nhật danh mục.
 - Bản kỹ thuật viên ghi cấu hình tùy chỉnh vào Config\HB.json. Lựa chọn trong kho tải độc lập với danh sách Setup. Không lưu driver vào USB.
-- Office dùng ODT hoặc ISO/IMG do kỹ thuật viên chọn. ODT theo kênh Professional Plus tương ứng. Nguồn và khả năng cài các bản cũ phụ thuộc Microsoft. 2016 Volume cần ISO. ISO có thể hiện hộp thoại, dùng cấu hình của bộ cài gốc. Không cấp bản quyền hay tự kích hoạt.
+- Khi xác nhận cài Office, người dùng đồng ý điều khoản Microsoft. ISO/IMG Click-to-Run dùng ODT và dữ liệu trên đĩa. Chọn đúng năm, giấy phép Professional Plus, 32/64-bit và ngôn ngữ. Lần đầu cần Internet nếu kho USB thiếu ODT. Office 2016 Volume dùng ISO MSI ProPlus hoặc Standard với cấu hình ứng dụng và ngôn ngữ trên đĩa. Nếu không nhận diện được nguồn, WinKit ghi lỗi và không mở trình cài thủ công. Không cấp bản quyền hay tự kích hoạt.
 - eSigner và iTaxViewer cần tệp EXE/MSI chính hãng đã xác minh. Tùy đóng gói mà trình cài có thể hỏi thêm. Noto Sans được tải riêng. VNI, TCVN3 và font khác dùng bộ được phép cài của cửa hàng trong Fonts\VNI, Fonts\TCVN3, Fonts\Custom hoặc thư mục tự chọn.
 - Tác vụ driver qua Windows Update cần mạng và dịch vụ Windows Update hoạt động. WinKit lọc firmware và BIOS theo thông tin nhận diện. Với máy in Canon, có thể chọn INF đã giải nén để ưu tiên cài trực tiếp.
 - **Máy in Canon** cài sẵn driver LBP2900 / 2900B khi chưa kết nối máy in. WinKit kiểm tra INF đã có trong Windows trước khi tải CAPT 3.30 x64 từ [Canon Việt Nam](https://vn.canon/en/support/0100278201), xác minh gói trong thư mục tạm và kiểm tra lại INF sau khi thêm bằng PnPUtil. Với model khác, chọn INF chính hãng để cài trước. Không lưu driver vào kho USB. Thành công nghĩa là đã có driver trong Windows. Mục **Sửa lỗi** mới cần kết nối máy in để kiểm tra cổng và hàng đợi.
@@ -53,6 +53,7 @@ Máy dựng cần Windows x64, Windows PowerShell 5.1, PowerShell 7 và .NET SDK
 ```powershell
 .\build.ps1
 powershell.exe -NoProfile -File .\tests\Plans.ps1
+powershell.exe -NoProfile -File .\tests\OfficeMedia.ps1
 powershell.exe -NoProfile -File .\tests\Setup.ps1
 powershell.exe -NoProfile -File .\tests\Uninstall.ps1
 powershell.exe -NoProfile -File .\tests\Remnants.ps1

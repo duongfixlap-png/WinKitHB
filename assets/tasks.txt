@@ -26,7 +26,7 @@ dx|DirectX End-User Runtime|Thư viện trò chơi cũ, gói June 2010 của Mic
 esign|eSigner|Chọn bộ cài của Cục Thuế hoặc mở trang tải chính thức.
 itax|iTaxViewer|Chọn bộ cài của Cục Thuế hoặc mở trang tải chính thức.
 #office|Microsoft Office|Nguồn trực tuyến dùng Office Deployment Tool. Chọn phiên bản phù hợp giấy phép. Không tự kích hoạt.
-office|Cài Microsoft Office|Word, Excel, PowerPoint. Với ISO cần chọn đúng bản cài, bộ cài gốc có thể hỏi thêm.|OK
+office|Cài Microsoft Office|Cài tự động sau khi xác nhận. Với ISO Click-to-Run, chọn đúng năm, giấy phép, kiến trúc và ngôn ngữ.|OK
 outlook|Thêm Outlook|Dùng cùng mục cài Office qua ODT.|K
 access|Thêm Access|Tùy phiên bản Office.
 onenote|Thêm OneNote|Tùy phiên bản Office.
