@@ -10,7 +10,7 @@ using System.Diagnostics;
 using System.Linq;
 namespace HB {
 partial class MainWindow {
-    const string Feed="https://github.com/duongfixlap-png/WinKitHB/releases/latest/download/";
+    const string Feed="https://github.com/duongfixlap-png/WinKitHB/releases/";
     static string Channel=>Tech?"WinKitHB":"HoTroHB";
     static Version CurrentVersion=>Assembly.GetExecutingAssembly().GetName().Version;
     bool checking,interacted;
@@ -48,7 +48,8 @@ partial class MainWindow {
         }
     }
     static Version Latest(){
-        var value=Encoding.ASCII.GetString(DownloadRelease("version.txt",80)).Trim();
+        var bucket=DateTime.UtcNow.ToString("yyyyMMddHHmm",System.Globalization.CultureInfo.InvariantCulture);
+        var value=Encoding.ASCII.GetString(DownloadRelease("latest/download/version.txt?check="+bucket,80)).Trim();
         if(!Version.TryParse(value,out Version version)||version.Revision<0)throw new InvalidDataException("Thông tin phiên bản không hợp lệ.");
         return version;
     }
@@ -71,7 +72,7 @@ partial class MainWindow {
             if(manual)Title="Đang kiểm tra cập nhật…";
             var next=await Task.Run(()=>Latest());
             if(next<=CurrentVersion){if(manual)Alert("Đã dùng bản mới nhất "+CurrentVersion+".");return;}
-            var image=await Task.Run(()=>VerifyUpdate(DownloadRelease(Channel+".hbupdate",16777216),Channel,next));
+            var image=await Task.Run(()=>VerifyUpdate(DownloadRelease("download/v"+next+"/"+Channel+".hbupdate",16777216),Channel,next));
             if(!IsVisible||busy||!IsEnabled)return;
             if(!manual&&interacted){Title="Có bản mới "+next+"  •  Mở Tiện ích để cập nhật";return;}
             if(manual&&!Ask("Cập nhật lên "+next+" và mở lại WinKit?"))return;
@@ -97,7 +98,7 @@ partial class MainWindow {
     }
     static void TestUpdate(bool network){
         var version=network?Latest():CurrentVersion;
-        byte[] data=network?DownloadRelease(Channel+".hbupdate",16777216):File.ReadAllBytes(Path.Combine(Root,Channel+".hbupdate"));
+        byte[] data=network?DownloadRelease("download/v"+version+"/"+Channel+".hbupdate",16777216):File.ReadAllBytes(Path.Combine(Root,Channel+".hbupdate"));
         var exe=VerifyUpdate(data,Channel,version);
         if(!exe.SequenceEqual(File.ReadAllBytes(Exe)))throw new Exception("Khác nội dung bản phát hành.");
         try{VerifyUpdate(data,Tech?"HoTroHB":"WinKitHB",version);throw new Exception("Nhầm kênh");}catch(InvalidDataException){}
