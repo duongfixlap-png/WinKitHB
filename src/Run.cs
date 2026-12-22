@@ -47,7 +47,7 @@ partial class MainWindow {
         var result=new StringBuilder();
         foreach(var j in which){
             result.AppendLine("•  "+j.Name+(j.Disabled?"   [TẮT]":""));
-            if((j.Group=="canon"||j.Id=="fix2900")&&!string.IsNullOrEmpty((string)opts["Inf"]))result.AppendLine("     INF dự phòng • "+opts["Inf"]);
+            if((j.Id.StartsWith("canon:")||j.Id=="fix2900")&&!string.IsNullOrEmpty((string)opts["Inf"]))result.AppendLine("     INF dự phòng • "+opts["Inf"]);
             if(j.Id=="office"){
                 var extra=jobs.Where(t=>t.Selected&&new[]{"outlook","access","onenote"}.Contains(t.Id)).Select(t=>t.Name);
                 if((string)opts["Iso"]!="")result.AppendLine("     "+opts["Iso"]+"   ·   MSI dùng cấu hình của đĩa.");
@@ -95,7 +95,7 @@ partial class MainWindow {
         if(Has("startupTrim"))notice+="\nTắt tự mở ứng dụng thông dụng, gồm cả mục dùng chung. OneDrive và Google Drive chỉ đồng bộ khi mở lại.";
         if(Has("backgroundOff"))notice+="\nChặn ứng dụng Windows chạy nền có thể làm chậm đồng bộ thư và tin nhắn.";
         if(Has("name"))notice+="\nTên hiển thị của "+Environment.UserName+" sẽ là Máy Tính HB.";
-        if(Has("office")||which.Any(j=>j.Download||j.Id=="wu"||j.Id=="optional"||j.Id.StartsWith("canon:")))notice+="\nChỉ tiếp tục nếu có quyền cài và đồng ý điều khoản các gói được chọn.";
+        if(Has("office")||which.Any(j=>j.Download||j.Id=="wu"||j.Id=="optional"||j.Group=="canon"))notice+="\nChỉ tiếp tục nếu có quyền cài và đồng ý điều khoản các gói được chọn.";
         bool restart=autoRestart&&Page=="home"&&install;
         if(restart)notice+="\nCó thể tự khởi động lại sau 60 giây. Lưu tài liệu trước.";
         if(Has("app:DucFabulous.UltraViewer")||Has("app:AnyDesk.AnyDesk"))notice+="\nCó ứng dụng điều khiển từ xa. Cần khách đồng ý.";

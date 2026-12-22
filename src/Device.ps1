@@ -118,45 +118,23 @@ function Read-CanonInf($source,$model){
     $inf=[IO.File]::ReadAllText($source)
     if($inf -notmatch 'Canon' -or $inf -notmatch $model){throw "Tệp INF không ghi nhận model Canon $model."}
 }
-function Find-CaptStoreInf($sha){
-    $store="$env:windir\System32\DriverStore\FileRepository"
-    foreach($dir in Get-ChildItem -LiteralPath $store -Directory -Filter 'cnab4std.inf_amd64_*'){
-        $path=Join-Path $dir.FullName 'CNAB4STD.INF'
-        if([IO.File]::Exists($path) -and (Digest $path) -eq $sha){return $path}
-    }
-}
-function Get-CaptDriver {
-    Get-PrinterDriver -Name 'Canon LBP2900' -ErrorAction Ignore |
-        Where-Object PrinterEnvironment -eq 'Windows x64' | Select-Object -First 1
-}
-function Register-CaptDriver($sha){
-    Spool
-    if(!(Get-CaptDriver)){
-        Log 'Đang đăng ký Canon LBP2900 với Print Spooler…'
-        $infPath=Find-CaptStoreInf $sha
-        $params=@{Name='Canon LBP2900';PrinterEnvironment='Windows x64';ErrorAction='Stop'}
-        if($infPath){$params.InfPath=$infPath}
-        try{Add-PrinterDriver @params}
-        catch{
-            if(!(Get-CaptDriver)){throw "Đã có INF nhưng không đăng ký được Canon LBP2900 với Print Spooler • $($_.Exception.Message)"}
-        }
-    }
-    for($i=0;$i -lt 10;$i++){
-        if(Get-CaptDriver){
-            Log 'Đã xác nhận Canon LBP2900 (Windows x64) trong Thuộc tính máy chủ in → Trình điều khiển (printui.exe /s /t2).'
-            return
-        }
-        Start-Sleep -Milliseconds 500
-    }
-    throw 'Đã có INF nhưng Print Spooler chưa nhận Canon LBP2900. Hãy thử lại mục lỗi.'
-}
 function Stage-CanonDriver($model){
     $source=$opt.Inf
+    if($source -and $model -eq '2900' -and @($tasks -like 'canon:*').Count -gt 1){
+        # The default 2900 task may run alongside another Canon model's manual INF.
+        if([IO.File]::ReadAllText($source) -notmatch 'LBP[\s-]*2900'){
+            Log 'INF đã chọn dành cho mẫu khác. Dùng CAPT chính hãng cho LBP2900.'
+            $source=$null
+        }
+    }
     if($source){
-        Read-CanonInf $source $model
+        $driverName=Get-CanonDriverName $source $model
+        $leaf=[IO.Path]::GetFileName($source)
         $length=(Get-Item -LiteralPath $source).Length
         $sha=Digest $source
     }else{
+        $driverName='Canon LBP2900'
+        $leaf='CNAB4STD.INF'
         $length=2969
         $sha='A24845B70C4F6671EE861413C5086A04399216F8DDA59AFC7FB402507A14DC97'
     }
@@ -173,9 +151,9 @@ function Stage-CanonDriver($model){
         if(!$published){Warn "Chưa xác minh được driver Canon $model trong kho driver Windows.";return}
         Log "Đã thêm INF Canon $model vào kho driver Windows • $published"
     }else{Log "Kho driver Windows đã có INF Canon $model • $published."}
+    if($control.Cancel){Warn 'Đã dừng trước khi đăng ký driver.';return}
+    Register-PrintDriver $driverName $leaf $sha
     if($model -eq '2900'){
-        if($control.Cancel){Warn 'Đã dừng trước khi đăng ký driver.';return}
-        Register-CaptDriver $sha
         $pattern='(?i)LBP[\s-]*2900(?=287A|\D|$)'
         if(!(Get-CanonQueue $pattern)){
             if(Get-CaptPort){Complete-CaptQueue $pattern}
@@ -193,8 +171,17 @@ function Canon($model,[bool]$repair=$false){
     $match=if($model -eq '2900'){'(?i)LBP[\s-]*2900(?=287A|\D|$)'}else{"(?i)(Canon|LBP|MF).*$model"}
     $device=@(Get-CimInstance Win32_PnPEntity|Where-Object {"$($_.Name) $($_.HardwareID)" -match $match})
     $queues=@(Get-CanonQueue $match)
+    if(!$repair -and !$queues.Count -and !$opt.Inf){
+        $stored=$null
+        try{$stored=Find-StoredCanon $model}catch{Log "Không đọc được kho driver Windows • $($_.Exception.Message)"}
+        if($stored){
+            Log "Đã tìm thấy $($stored.Name) trong kho Windows."
+            Register-PrintDriver $stored.Name ([IO.Path]::GetFileName($stored.Path)) (Digest $stored.Path)
+            if(!$device.Count){return}
+        }
+    }
     if(!$device.Count -and !$queues.Count){
-        if($repair){Warn 'Để sửa kết nối, bật máy in và cắm USB. Để cài sẵn driver, chọn mục Máy in Canon.';return}
+        if($repair){Warn 'Để sửa kết nối, bật máy in và cắm USB. Để cài sẵn driver, chọn mục Máy in.';return}
         Warn "Để cài sẵn driver Canon $model, chọn INF đã giải nén từ trang Canon.";return
     }
     $bad=@($device|Where-Object ConfigManagerErrorCode -ne 0)
@@ -217,8 +204,9 @@ function Canon($model,[bool]$repair=$false){
         if($model -eq '2900' -and !$queues.Count){Warn 'Chưa có hàng đợi LBP2900. Bật nguồn, rút và cắm lại USB trực tiếp rồi bấm Thử lại mục lỗi. Nếu vẫn lỗi, dùng Setup.exe trong bộ CAPT chính hãng.';return}
     }
     if($bad.Count -and (Get-CimInstance Win32_PnPEntity|Where-Object {"$($_.Name) $($_.HardwareID)" -match $match -and $_.ConfigManagerErrorCode -ne 0})){Warn 'Thiết bị vẫn báo lỗi trong Device Manager.'}
-    if(!$queues.Count){Warn 'Chưa tạo được máy in. Trong mục Máy in Canon, bấm Canon để kiểm tra bản hỗ trợ và chọn INF đã giải nén.';return}
+    if(!$queues.Count){Warn 'Chưa tạo được máy in. Trong mục Máy in, bấm Canon để kiểm tra bản hỗ trợ và chọn INF đã giải nén.';return}
     foreach($p in $queues){
+        if(!$p.DriverName -or !(Get-RegisteredDriver $p.DriverName)){Warn "Print Spooler chưa nhận driver x64 • $($p.DriverName)"}
         Log "$($p.Name) • $($p.PortName) • $($p.PrinterStatus)"
         if($p.PrinterStatus -ne 'Normal'){Warn "Kiểm tra trạng thái hoặc cổng $($p.PortName)"}
     }

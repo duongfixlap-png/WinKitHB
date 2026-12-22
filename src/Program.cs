@@ -16,7 +16,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.16")]
+[assembly: AssemblyVersion("1.0.0.17")]
 
 namespace HB {
 internal sealed class Job {
