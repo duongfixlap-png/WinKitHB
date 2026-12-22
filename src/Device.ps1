@@ -41,6 +41,7 @@ function InstallDrivers([string]$printer='',[bool]$optional=$false){
         if($ins.RebootRequiredBeforeInstallation){RestartNeeded;Warn 'Cần khởi động lại trước khi cài tiếp.';break}
         try{
             $r=$ins.Install()
+            $script:driversAttempted=$true
             if($r.ResultCode -ne 2){Warn ('{0} • 0x{1:X8}' -f $u.Title,$r.GetUpdateResult(0).HResult)}else{Log "Đã cài $($u.Title)"}
             if($r.RebootRequired){RestartNeeded}
         }catch{Warn $_.Exception.Message}
@@ -63,10 +64,17 @@ function Canon($model,[bool]$repair=$false){
     $queues=@(Get-Printer|Where-Object {"$($_.Name) $($_.DriverName)" -match $match})
     if(!$device.Count -and !$queues.Count -and $repair){throw 'Chưa nhận USB. Kiểm tra nguồn, đổi cáp và cắm trực tiếp vào cổng khác, rồi quét lại.'}
     if(!$queues.Count -or ($device|Where-Object ConfigManagerErrorCode -ne 0)){
-        InstallDrivers $model
+        try{InstallDrivers $model}catch{Warn "Windows Update • $($_.Exception.Message)"}
         $queues=@(Get-Printer|Where-Object {"$($_.Name) $($_.DriverName)" -match $match})
     }
-    if(!$queues.Count){Warn 'Chưa tạo được máy in. Dùng trang Canon trong Công cụ để kiểm tra đúng hệ điều hành và cài gói hãng.';return}
+    if(!$queues.Count -and $opt.Inf){
+        if(![IO.File]::Exists($opt.Inf) -or [IO.Path]::GetExtension($opt.Inf) -ne '.inf'){throw 'Không đọc được tệp INF Canon đã chọn.'}
+        $inf=[IO.File]::ReadAllText($opt.Inf)
+        if($inf -notmatch 'Canon' -or $inf -notmatch $model){throw "Tệp INF không ghi nhận model Canon $model."}
+        Exec 'pnputil.exe' ('/add-driver '+(QuotePath $opt.Inf)+' /install')
+        $queues=@(Get-Printer|Where-Object {"$($_.Name) $($_.DriverName)" -match $match})
+    }
+    if(!$queues.Count){Warn 'Chưa tạo được máy in. Trong mục Máy in Canon, bấm Canon để kiểm tra bản hỗ trợ và chọn INF đã giải nén.';return}
     foreach($p in $queues){
         Log "$($p.Name) • $($p.PortName) • $($p.PrinterStatus)"
         if($p.PrinterStatus -ne 'Normal'){Warn "Kiểm tra trạng thái hoặc cổng $($p.PortName)"}

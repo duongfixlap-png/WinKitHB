@@ -221,10 +221,10 @@ partial class MainWindow {
         if(folder){
             using(var f=new System.Windows.Forms.FolderBrowserDialog{Description=name}){if(f.ShowDialog()==System.Windows.Forms.DialogResult.OK)opts[key]=f.SelectedPath;}
         }else{
-            var f=new OpenFileDialog{Title=name,Filter=key=="Iso"?"Office|*.iso;*.img":"Bộ cài|*.msi;*.exe"};
+            var f=new OpenFileDialog{Title=name,Filter=key=="Iso"?"Office|*.iso;*.img":key=="Inf"?"Driver Canon|*.inf":"Bộ cài|*.msi;*.exe"};
             if(f.ShowDialog(this)==true)opts[key]=f.FileName;
         }
-        if(key!="Iso")jobs.First(j=>j.Id==key).Selected=true;
+        if(key!="Iso"&&key!="Inf")jobs.First(j=>j.Id==key).Selected=true;
         Render(Page);
     }
     TextBox Field(string text,string tip,int width=250)=>new TextBox{Text=text,ToolTip=tip,FontSize=14,Padding=M(9,6,9,6),BorderBrush=B(line),Width=width,Margin=M(4,3,10,3),VerticalContentAlignment=VerticalAlignment.Center};
@@ -241,6 +241,12 @@ partial class MainWindow {
                 Add(config,Btn("Dùng ODT",()=>{opts["Iso"]="";Render(Page);},"link"));
             }
             if(p=="office")Add(main,Txt((string)opts["Iso"]==""?"ODT  ·  Office Professional Plus. Chọn đúng phiên bản đã được cấp phép.":"ISO  ·  "+opts["Iso"]+"  ·  dùng lựa chọn của bộ cài gốc.",13,grey)).Margin=M(0,0,0,8);
+        }
+        if(p=="fix"||p=="canon"){
+            var source=Add(main,new WrapPanel{Margin=M(0,0,0,7)});
+            Add(source,Btn("Chọn INF Canon",()=>ChoosePath("Inf","Chọn INF chính hãng đã giải nén")));
+            if((string)opts["Inf"]!="")Add(source,Btn("Bỏ INF",()=>{opts["Inf"]="";Render(p);}));
+            Add(source,Txt((string)opts["Inf"]==""?"Nguồn dự phòng nếu Windows Update không tìm được driver.":(string)opts["Inf"],12.5,grey));
         }
         if(p=="fix"){
             var cfg=Add(main,new WrapPanel{Margin=M(0,0,0,7)});

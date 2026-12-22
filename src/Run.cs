@@ -45,6 +45,7 @@ partial class MainWindow {
         var result=new StringBuilder();
         foreach(var j in which){
             result.AppendLine("•  "+j.Name+(j.Disabled?"   [TẮT]":""));
+            if((j.Group=="canon"||j.Id=="fix2900")&&!string.IsNullOrEmpty((string)opts["Inf"]))result.AppendLine("     INF dự phòng • "+opts["Inf"]);
             if(j.Id=="office"){
                 var extra=jobs.Where(t=>t.Selected&&new[]{"outlook","access","onenote"}.Contains(t.Id)).Select(t=>t.Name);
                 result.AppendLine((string)opts["Iso"]==""?"     "+opts["Year"]+" "+opts["Edition"]+" "+opts["Arch"]+"-bit "+opts["Language"]+"   "+string.Join(", ",extra):"     "+opts["Iso"]);
@@ -63,6 +64,7 @@ partial class MainWindow {
             return;
         }
         bool Has(string s)=>which.Any(j=>j.Id==s);
+        if(install&&which.Any(j=>new[]{"share","lan","map"}.Contains(j.Id))&&!Ask("Chỉ kết nối máy chủ nội bộ đáng tin cậy. Windows sẽ dùng tài khoản hiện tại. Kết nối tới "+opts["Share"]+"?"))return;
         if(Has("high")&&Has("balanced")||which.Count(j=>new[]{"wuon","wuoff","wumanual"}.Contains(j.Id))>1){Alert("Chỉ chọn một chế độ nguồn và một chế độ cập nhật.");return;}
         if(Has("office")&&mode!="install"&&(string)opts["Iso"]!=""){Alert("Vào Microsoft Office và chọn Dùng ODT trước khi tải kho.");return;}
         if(new[]{"online","setprinter","paper","testprint","queue"}.Any(Has)&&string.IsNullOrWhiteSpace((string)opts["Printer"])){Alert("Chọn máy in cụ thể trước khi thực hiện.");return;}

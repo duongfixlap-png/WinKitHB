@@ -97,7 +97,7 @@ partial class MainWindow:Window {
         }
         jobs.Add(client);
         opts["Year"]="2021";opts["Arch"]="64";opts["Language"]="en-us";opts["Edition"]="Volume";
-        opts["Force"]=false;opts["AutoKey"]=true;opts["Share"]="";opts["Printer"]="";opts["Iso"]="";
+        opts["Force"]=false;opts["AutoKey"]=true;opts["Share"]="";opts["Printer"]="";opts["Iso"]="";opts["Inf"]="";
         foreach(string k in new[]{"vni","abc","fontcustom","esign","itax"})opts[k]="";
         if(Tech){
             opts["vni"]=Path.Combine(Root,"Fonts","VNI");opts["abc"]=Path.Combine(Root,"Fonts","TCVN3");opts["fontcustom"]=Path.Combine(Root,"Fonts","Custom");
@@ -164,7 +164,8 @@ partial class MainWindow:Window {
                     var safe=window.jobs.Where(j=>new[]{"info","disk","battery","pending","scan","fontcheck","startup"}.Contains(j.Id)).ToArray();
                     var err=RunEngine(window.Request(safe,"install"),ctrl,window.messages);
                     output.AddRange(window.messages.Select(m=>m.StartsWith("log|")&&!m.Contains("dòng")?"":m).Where(m=>m.Length>0));
-                    if(err!=null)output.Add(err);
+                    if(err!=null||window.messages.Count(m=>m.StartsWith("done|"))!=safe.Length)
+                        throw new Exception(err+string.Join("\n",output));
                 }
                 if(args.Contains("--update-test")||args.Contains("--online-test")){TestUpdate(args.Contains("--online-test"));output.Add("Update validation OK");}
                 if(args.Contains("--render")){window.Render("home");window.Snapshot();}

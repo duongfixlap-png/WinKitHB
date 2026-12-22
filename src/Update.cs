@@ -113,7 +113,10 @@ partial class MainWindow {
             if(!File.ReadAllBytes(target).SequenceEqual(exe))throw new Exception("Update failed");
         }finally{
             foreach(var f in new[]{target,target+".previous"})if(File.Exists(f))File.Delete(f);
-            Directory.Delete(dir);
+            for(int i=0;;i++){
+                try{Directory.Delete(dir);break;}
+                catch(IOException)when(i<20){System.Threading.Thread.Sleep(100);}
+            }
         }
     }
 }

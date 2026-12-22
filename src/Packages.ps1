@@ -76,7 +76,7 @@ function GetPackage($p,[bool]$refresh=$false){
     }
     $obtained=$false
     $wg=Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
-    if($p.type -notin 'font','legacy' -and (Test-Path -LiteralPath $wg) -and $id -ne 'CocCoc.CocCoc'){
+    if($p.type -notin 'font','legacy' -and (Test-Path -LiteralPath $wg) -and $id -notin 'CocCoc.CocCoc','lamquangminh.EVKey'){
         try{
             $stage=Join-Path $work ([guid]::NewGuid().ToString('N'))
             [void][IO.Directory]::CreateDirectory($stage)
@@ -90,7 +90,7 @@ function GetPackage($p,[bool]$refresh=$false){
         } catch {Log "WinGet • $($_.Exception.Message)"}
     }
     if(!$obtained){
-        if($refresh -and (Test-Path -LiteralPath $saved) -and (TrustedPkg $p $saved) -and (Digest $saved) -ne $p.sha){throw 'Không xác nhận được bản mới. Giữ nguyên bản cũ.'}
+        if($refresh -and $id -ne 'CocCoc.CocCoc' -and (Test-Path -LiteralPath $saved) -and (TrustedPkg $p $saved) -and (Digest $saved) -ne $p.sha){throw 'Không xác nhận được bản mới. Giữ nguyên bản cũ.'}
         Log "Tải từ $(([uri]$p.url).Host) • $($p.version)"
         Fetch $p.url $copy
         if(!(TrustedPkg $p $copy)){throw "Sai SHA-256 hoặc chữ ký của $id. Không chạy bộ cài."}
@@ -126,6 +126,15 @@ function AppPresent($id){
     return [bool]($script:installed -match $names[$id])
 }
 function InstallApp($id){
+    InstallPackageFile $id
+    if($mode -ne 'install'){return}
+    $script:installed=$null
+    $found=AppPresent $id
+    if($null -eq $found){Log 'Đã kiểm tra mã thoát của bộ cài. Chưa có tiêu chí kiểm tra đăng ký ứng dụng này.'}
+    elseif(!$found){Warn 'Trình cài đã kết thúc nhưng chưa phát hiện ứng dụng. Kiểm tra lại trên máy.'}
+    else{Log 'Đã xác nhận ứng dụng trên máy.'}
+}
+function InstallPackageFile($id){
     $p=$packages[$id]
     if(!$p){throw "Chưa có gói $id"}
     if($mode -eq 'install' -and !$opt.Force -and (AppPresent $id)){Log 'Đã có trên máy, bỏ qua.';return}

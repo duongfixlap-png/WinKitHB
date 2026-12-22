@@ -11,12 +11,16 @@ function Run-JobTest([string]$expected){
     $ev|Write-Host
     if(!($ev -match $expected)){throw "Không khớp $expected"}
 }
+$req.Tasks=@('app:7zip.7zip','app:lamquangminh.EVKey','app:Microsoft.OfficeDeploymentTool','unicode','app:DucFabulous.UltraViewer')
 Run-JobTest '^done\|'
 $file=Join-Path $folder 'Packages\7zip.7zip\install.msi'
 if(!(Test-Path $file)){throw 'Cache missing'}
 $hash=(Get-FileHash $file).Hash
 $req.Packages=$req.Packages.Replace('https://github.com/','https://invalid.invalid/')
 Run-JobTest 'Kho USB'
+foreach($id in 'lamquangminh.EVKey','Microsoft.OfficeDeploymentTool','unicode','DucFabulous.UltraViewer'){
+    if(!(Test-Path (Join-Path $folder "Packages\$id\install.*"))){throw "Missing $id"}
+}
 if((Get-FileHash $file).Hash -ne $hash){throw 'Đã tải lại'}
 $req.Tasks=@('app:not.a.package','app:7zip.7zip')
 Run-JobTest 'done\|app:7zip'

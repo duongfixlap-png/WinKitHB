@@ -16,6 +16,15 @@ $meta=$ids|ForEach-Object -Parallel {
 $all=foreach($id in $ids){
     $v=$meta|Where-Object id -eq $id
     $hit=$catalog|Where-Object key -eq $id|Select-Object -First 1
+    if($id -eq 'lamquangminh.EVKey'){
+        $release=Invoke-RestMethod 'https://api.github.com/repos/lamquangminh/EVKey/releases/tags/Release'
+        $asset=$release.assets|Where-Object name -eq 'EVKey.zip'
+        if($asset.digest -notmatch '^sha256:[0-9a-f]{64}$'){throw 'EVKey digest missing'}
+        $hit.sha=$asset.digest.Substring(7)
+        $hit.version=$asset.updated_at.ToString().Substring(0,10)
+        $hit
+        continue
+    }
     if(!$v.sha256 -or $v.url -notmatch '^https://'){Write-Warning "Keep previous $id";if($hit){$hit};continue}
     $label=if($names[$id]){$names[$id]}else{$hit.name}
     if(!$label){$label=$id}

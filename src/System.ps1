@@ -91,7 +91,13 @@ function LocalSetup($key){
         '^scan$'{Scan;break}
         '^wu$'{InstallDrivers '' ($tasks -contains 'optional');break}
         '^optional$'{if($tasks -notcontains 'wu'){InstallDrivers '' $true};break}
-        '^rescan$'{Scan $true;break}
+        '^rescan$'{
+            if($script:driversAttempted -and !$control.Restart -and !$control.Cancel -and $tasks -contains 'wu'){
+                Log 'Quét lượt hai sau khi đã cài driver.'
+                InstallDrivers '' ($tasks -contains 'optional')
+            }
+            Scan $true;break
+        }
         '^netfx$'{if($build -ge 28000){Warn 'Bản Windows này dùng bộ cài .NET 3.5 riêng. Xem mục Công cụ.'}else{Feature 'NetFx3'};break}
         '^dx$'{
             $exe=GetPackage $packages['dx'] ($mode -eq 'refresh')

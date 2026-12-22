@@ -34,7 +34,16 @@ try{
                 $dest=Join-Path $env:LOCALAPPDATA 'Programs\MayTinhCuongHB'
                 [void][IO.Directory]::CreateDirectory($dest)
                 $app=Join-Path $dest 'HoTroHB.exe'
-                [IO.File]::WriteAllBytes($app,$req.Client)
+                $newClient=Join-Path $dest ("HB-"+[guid]::NewGuid().ToString('N')+".new")
+                try{
+                    [IO.File]::WriteAllBytes($newClient,$req.Client)
+                    if([IO.File]::Exists($app)){
+                        $oldVersion=[Reflection.AssemblyName]::GetAssemblyName($app).Version
+                        if($oldVersion -gt [Reflection.AssemblyName]::GetAssemblyName($newClient).Version){
+                            Log "Giữ bản máy khách mới hơn • $oldVersion"
+                        }else{[IO.File]::Replace($newClient,$app,"$newClient.backup");[IO.File]::Delete("$newClient.backup")}
+                    }else{[IO.File]::Move($newClient,$app)}
+                }finally{if([IO.File]::Exists($newClient)){[IO.File]::Delete($newClient)}}
                 Shortcut 'Hỗ trợ - Máy Tính Cường HB' $app
                 Log "Đã tạo lối tắt đến $app"
             }else{

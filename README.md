@@ -1,0 +1,56 @@
+# WinKit HB
+
+Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy trên Windows 10/11 x64, dùng WPF, .NET Framework 4.8 và Windows PowerShell 5.1.
+
+| Tệp | Cách dùng |
+|---|---|
+| [WinKitHB.exe](https://github.com/duongfixlap-png/WinKitHB/releases/latest/download/WinKitHB.exe) | Chép vào USB có quyền ghi. Có Setup 1 chạm, cấu hình sẵn, tùy chỉnh và kho bộ cài. |
+| [HoTroHB.exe](https://github.com/duongfixlap-png/WinKitHB/releases/latest/download/HoTroHB.exe) | Bản máy khách chạy riêng từng nhóm. Dùng Internet để tải ứng dụng, không tạo kho offline. |
+
+[Phiên bản và mã kiểm tra](https://github.com/duongfixlap-png/WinKitHB/releases/latest) · [Website cửa hàng](https://sualaptopbacninh.com) · 0989 787 794
+
+## Lần chạy đầu
+
+1. Mở bản kỹ thuật viên trên USB. Chọn **Mở với quyền quản trị** bằng đúng tài khoản đang cấu hình. Các mục cá nhân và lối tắt áp dụng cho tài khoản chạy ứng dụng.
+2. Chọn cấu hình và rà lại từng nhóm. Với Office, chọn đúng năm, loại giấy phép, kiến trúc và ngôn ngữ. Bỏ chọn phần mềm không có quyền sử dụng. Chỉ cài công cụ điều khiển từ xa khi chủ máy đồng ý.
+3. Bấm **Xem lại**. Trong hộp xác nhận có **Chạy thử không thay đổi** để kiểm tra danh sách, không đánh giá được phần cứng hay khả năng tương thích thực tế.
+4. Bấm **Xác nhận chạy** để áp dụng. Chương trình tiếp tục sau lỗi độc lập, ghi vào **Nhật ký** và cho phép thử lại. **Dừng sau bước này** không ép đóng tiến trình cài đặt.
+5. Khi chọn **Để lại bản máy khách**, ứng dụng ghi HoTroHB.exe vào thư mục Programs\MayTinhCuongHB của LocalAppData, tạo lối tắt trên Desktop. Tên hiển thị **Máy Tính HB** chỉ áp dụng cho tài khoản cục bộ, giữ nguyên đường dẫn hồ sơ và tên máy.
+6. Kiểm tra lại kết quả và xuất báo cáo nếu cần. Báo cáo có thể chứa sê-ri và thông tin phần cứng. Không đăng lên kho mã nguồn.
+
+## Kho và giới hạn
+
+- Thư mục Packages nằm cạnh bản kỹ thuật viên. Chọn **Kho phần mềm → Tải phần thiếu** để chuẩn bị trước. **Cập nhật kho** thử lấy bản WinGet mới hoặc dùng danh mục đã kiểm tra. Không phải mọi ứng dụng đều có bộ cài hoàn toàn offline. Các bản WinGet không khớp mã kiểm tra hoặc nhà phát hành dự kiến có thể cần cập nhật danh mục.
+- Bản kỹ thuật viên ghi cấu hình tùy chỉnh vào Config\HB.json. Lựa chọn trong kho tải độc lập với danh sách Setup. Không lưu driver vào USB.
+- Office dùng ODT hoặc ISO/IMG do kỹ thuật viên chọn. ODT theo kênh Professional Plus tương ứng. Nguồn và khả năng cài các bản cũ phụ thuộc Microsoft. 2016 Volume cần ISO. ISO có thể hiện hộp thoại, dùng cấu hình của bộ cài gốc. Không cấp bản quyền hay tự kích hoạt.
+- eSigner và iTaxViewer cần tệp EXE/MSI chính hãng đã xác minh. Tùy đóng gói mà trình cài có thể hỏi thêm. Noto Sans được tải riêng. VNI, TCVN3 và font khác dùng bộ được phép cài của cửa hàng trong Fonts\VNI, Fonts\TCVN3, Fonts\Custom hoặc thư mục tự chọn.
+- Windows Update chỉ tìm và cài driver trong tác vụ driver. Có lọc firmware và BIOS theo thông tin nhận diện. Cần mạng và dịch vụ Windows Update hoạt động. Máy in Canon có trang hỗ trợ theo model và tùy chọn INF đã giải nén. Bản Windows không hỗ trợ driver hoặc không nhận thiết bị USB cần kiểm tra thủ công.
+- Mục bảo mật hiển thị trạng thái và mở cài đặt BitLocker, UAC, Defender để chủ máy quyết định. Chính sách Windows Update không áp dụng trên Home và máy tham gia miền. Một số thay đổi cần đăng nhập lại.
+- Tự khởi động lại mặc định tắt. Khi được bật, cuối phiên nếu cần sẽ đếm ngược 60 giây. Giữ USB đúng đường dẫn khi đăng nhập lại để quét lại thiết bị. Không tự đăng nhập, không lưu mật khẩu. Không khôi phục phiên cài đặt bị ngắt điện.
+- Tác vụ thay đổi hệ thống cần kiểm thử trước trên máy dự phòng và sao lưu dữ liệu quan trọng. Phiên bản này chưa được kiểm chứng end-to-end trên mọi bản Windows, bản Office hoặc máy in thật.
+
+## Cập nhật
+
+Cả hai bản tự kiểm tra GitHub Releases khi mở. Nếu có bản mới, chương trình kiểm tra chữ ký RSA/SHA-256 của gói cập nhật, phiên bản và đúng loại ứng dụng rồi thay tệp và mở lại. Mất mạng không chặn công cụ cục bộ. Nếu đã thao tác trong lúc kiểm tra, vào **Tiện ích & kiểm tra → Kiểm tra cập nhật WinKit**. Tệp EXE cần nằm trong thư mục ghi được. Chữ ký của gói cập nhật không phải chứng chỉ Windows Authenticode. Windows có thể cảnh báo về nhà phát hành chưa xác minh.
+
+Ứng dụng không nhúng thông tin đăng nhập GitHub. Máy khách chỉ yêu cầu thông tin bản phát hành và tệp đã ký tương ứng. Các trình cài ứng dụng và công cụ Windows kết nối tới nguồn riêng của chúng.
+
+## Phát triển và phát hành
+
+Máy dựng cần Windows x64, Windows PowerShell 5.1, PowerShell 7 và .NET SDK 8 hoặc mới hơn. Chạy trong thư mục mã nguồn.
+
+```powershell
+.\build.ps1
+powershell.exe -NoProfile -File .\tests\Plans.ps1
+powershell.exe -NoProfile -File .\tests\Smoke.ps1
+```
+
+Tệp đầu ra trong thư mục Release cạnh thư mục mã nguồn. Plans dùng các trình cài giả. Smoke tải thử 5 gói vào obj, không cài đặt. Tham số --verify của mỗi EXE chỉ kiểm tra giao diện và kế hoạch. --verify --readonly chạy thêm các kiểm tra chỉ đọc. --verify --online-test đối chiếu tệp cục bộ với gói cập nhật đang phát hành.
+
+Khi phát hành, tăng AssemblyVersion trong src/Program.cs và kiểm tra thay đổi danh mục. Trên máy giữ khóa chạy .\release.ps1 để dựng, ký, kiểm tra và tạo SHA256SUMS.txt. Sau khi đẩy main, dùng .\release.ps1 -Publish với GitHub CLI đã đăng nhập để phát hành cả hai phiên bản. Chỉ bản phát hành có version.txt và đúng gói .hbupdate được ứng dụng nhận. Commit riêng lẻ không tự cập nhật máy khách.
+
+Khóa riêng được Windows DPAPI bảo vệ theo tài khoản máy phát hành. Không đưa khóa lên Git. Bản dựng công khai chỉ chứa khóa công khai. Không thay khóa khi đã có máy khách dùng khóa cũ mà chưa lập kế hoạch chuyển đổi.
+
+## Ghi công
+
+Giao diện và bộ điều phối riêng của HB sử dụng một số cấu hình registry và dữ liệu ứng dụng từ [WinUtil](https://github.com/ChrisTitusTech/winutil/tree/aae45786e58737aa1eb8d6694d20100178a07895), theo [MIT](assets/LICENSE-WinUtil.txt). Thông tin gói từ WinGet, EVKey của tác giả Lâm Quang Minh và nguồn nhà phát hành. [Noto Sans](assets/OFL.txt) theo SIL OFL. Các ứng dụng, font và driver của bên thứ ba chịu điều khoản riêng.
