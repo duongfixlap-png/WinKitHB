@@ -232,10 +232,28 @@ partial class MainWindow {
         Render(Page);
     }
     TextBox Field(string text,string tip,int width=250)=>new TextBox{Text=text,ToolTip=tip,FontSize=14,Padding=M(9,6,9,6),BorderBrush=B(line),Width=width,Margin=M(4,3,10,3),VerticalContentAlignment=VerticalAlignment.Center};
+    string CaptStatus(){
+        try{
+            using(var query=new ManagementObjectSearcher("SELECT Name,DriverPath,ConfigFile,DataFile FROM Win32_PrinterDriver WHERE Name='Canon LBP2900,3,Windows x64'"))
+            using(var results=query.Get()){
+                foreach(ManagementObject d in results){
+                    if(new[]{"DriverPath","ConfigFile","DataFile"}.All(k=>File.Exists(d[k] as string)))
+                        return "Canon LBP2900  ·  Đã cài driver x64. Máy in có thể chưa hiện trong Printers khi chưa cắm USB.";
+                    return "Canon LBP2900  ·  Đã đăng ký nhưng thiếu tệp driver. Chọn cài lại để kiểm tra.";
+                }
+                return "Canon LBP2900  ·  Chưa thấy driver CAPT x64 trong dịch vụ in.";
+            }
+        }catch{return "Canon LBP2900  ·  Chưa đọc được trạng thái. Bấm Xem driver đã cài để kiểm tra.";}
+    }
     void Details(string p){
         string desc=p=="cache"?"Bản mới chờ cài sẽ thay bản cũ sau khi cài và kiểm tra thành công. Kho  ·  "+Path.Combine(Root,"Packages"):pages[p][2];
         var note=Add(main,Box(Txt(desc,13,ink),pale,9,12));note.Margin=M(0,0,0,9);
         var js=jobs.Where(j=>p=="cache"?j.Download:j.Group==p).ToArray();
+        if(p=="canon")Add(main,Txt(CaptStatus(),14,ink,true)).Margin=M(0,0,0,8);
+        if(p=="drivers")Add(main,Btn("Cài bản vá và driver đang chờ",()=>{
+            var ids=new[]{"winpatch","wu","rescan","pending"};
+            Confirm(ids.Select(id=>jobs.Single(j=>j.Id==id)).ToArray(),"install");
+        },"soft")).Margin=M(0,0,0,9);
         if(p=="office")Add(main,Btn("Gỡ Office cũ trước khi cài",()=>{appFilter="Office";Render("uninstall");},"soft")).Margin=M(0,0,0,9);
         if(p=="office"||p=="cache"){
             var config=Add(main,new WrapPanel{Margin=M(0,0,0,8)});

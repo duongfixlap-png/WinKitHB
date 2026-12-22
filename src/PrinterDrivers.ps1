@@ -59,16 +59,16 @@ function Get-RegisteredDriver($name){
     Get-PrinterDriver -Name $name -ErrorAction Ignore |
         Where-Object {$_.Name -eq $name -and $_.PrinterEnvironment -eq 'Windows x64'} | Select-Object -First 1
 }
-function Register-PrintDriver($name,$leaf,$sha){
+function Register-PrintDriver($name,$leaf,$sha,[bool]$reinstall=$false){
     Spool
-    if(!(Get-RegisteredDriver $name)){
+    if($reinstall -or !(Get-RegisteredDriver $name)){
         Log "Đang đăng ký $name với Print Spooler…"
         $params=@{Name=$name;PrinterEnvironment='Windows x64';ErrorAction='Stop'}
         $storePath=Find-PrinterStoreInf $leaf $sha
         if($storePath){$params.InfPath=$storePath}
         try{Add-PrinterDriver @params}
         catch{
-            if(!(Get-RegisteredDriver $name)){throw "Chưa đăng ký được $name với Print Spooler • $($_.Exception.Message)"}
+            if($reinstall -or !(Get-RegisteredDriver $name)){throw "Chưa đăng ký được $name với Print Spooler • $($_.Exception.Message)"}
         }
     }
     for($i=0;$i -lt 10;$i++){

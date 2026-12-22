@@ -81,7 +81,7 @@ partial class MainWindow {
         if(install&&Has("office")&&string.IsNullOrEmpty((string)opts["Iso"])&&((string)opts["Year"]=="2016"&&(string)opts["Edition"]=="Volume")){Alert("Office 2016 Volume cần ISO. Với bộ Retail hãy chọn Retail.");return;}
         string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
         if(Has("restoreOff"))notice+="\nTắt System Restore trên ổ Windows nếu chưa có điểm khôi phục. Máy sẽ không tạo được điểm mới cho đến khi bật lại.";
-        if(Has("winpatch"))notice+="\nCài bản vá Windows và .NET. Có thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.";
+        if(Has("winpatch")||Has("wu")||Has("optional"))notice+="\nCó thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.";
         if(Tech&&install&&(Page=="home"||Page=="drivers"))notice+="\nGiữ USB để WinKit chạy tiếp sau khi khởi động lại và đăng nhập, tối đa 3 lần.";
         if(Has("client"))notice+="\nĐể lại HoTroHB.exe và lối tắt trên Desktop của "+Environment.UserName+".";
         if(Has("officePurge"))notice+="\nGỡ toàn bộ Office Click-to-Run, kể cả Project, Visio và mọi ngôn ngữ. Lưu tài liệu và đóng ứng dụng Office trước. Bộ MSI cũ cần gỡ riêng.";

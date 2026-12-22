@@ -12,7 +12,11 @@ function Spool {$script:spools++}
 function Start-Sleep { [Threading.Thread]::Sleep(25) }
 function Get-Service { @{StartType=$script:service} }
 function InstallDrivers {$script:wu++;throw 'WU unavailable'}
-function Get-CimInstance {if($connected){@{DeviceID='USBPRINT\CanonLBP2900287A\Fixture';Name='Canon LBP2900';ConfigManagerErrorCode=0;Present=$true}}}
+function Get-CimInstance($ClassName){
+    if($ClassName -eq 'Win32_PrinterDriver'){
+        if($registered){@{Name='Canon LBP2900,3,Windows x64';DriverPath=$sample;ConfigFile=$sample;DataFile=if($missing){"$sample.missing"}else{$sample}}}
+    }elseif($connected){@{DeviceID='USBPRINT\CanonLBP2900287A\Fixture';Name='Canon LBP2900';ConfigManagerErrorCode=0;Present=$true}}
+}
 function Get-Printer {if($script:queue){@{Name='Canon LBP2900';DriverName='Canon LBP2900';PortName='USB004';PrinterStatus='Normal'}}}
 function Get-ItemProperty {@{PortName=$script:port}}
 function Get-PrinterPort {@{Name='USB004'}}
@@ -57,6 +61,10 @@ try{
     if($warned -or $queue -or $wu -or !$spools -or !$registered -or $lastArgs -notmatch '/install' -or $staged -ne 1 -or $downloads -ne 1){throw "Staging failed $report"}
     Canon '2900'
     if($warned -or $staged -ne 1 -or $downloads -ne 1 -or $registrations -ne 1){throw 'Duplicate installation'}
+    $failed=$false;$missing=$true
+    try{Canon '2900'}catch{$failed=$_.Exception.Message -like '*CAPT x64*'}
+    if(!$failed -or $queue){throw 'Missing CAPT files reported ready'}
+    $missing=$false
     $registered=$false;$skipRegister=$true;$failed=$false
     try{Canon '2900'}catch{$failed=$_.Exception.Message -like '*Print Spooler*'}
     if(!$failed){throw 'Missing registration reported success'}
@@ -68,7 +76,7 @@ try{
     if($warned -or !$queue -or $wu -ne 1 -or $downloads -ne 2 -or $lastArgs -notmatch '/install'){throw "Fallback failed $report"}
     Canon '2900'
     if($staged -ne 2){throw 'Reinstalled healthy printer'}
-    $queue=$false;$port='';$opt.Inf=$sample;$published=$null
+    $queue=$false;$port='';$connected=$false;$opt.Inf=$sample;$published=$null
     Canon '2900'
     if($queue -or $warned -or $wu -ne 1 -or $downloads -ne 2 -or $staged -ne 3){throw 'Local INF failed'}
     $control.Cancel=$true

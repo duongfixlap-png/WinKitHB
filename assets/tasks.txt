@@ -1,7 +1,7 @@
 ﻿#drivers|Driver và cập nhật|Quét nhiều lượt. Bỏ qua BIOS, nâng cấp Windows, bản xem trước và bản vá tùy chọn.
 winpatch|Cài bản vá Windows và .NET|Quét lại sau từng lượt. Có thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.|BOKG
 scan|Quét thiết bị thiếu driver|Ghi mã lỗi và mã phần cứng vào kết quả.|BOKG
-wu|Cài driver được Windows Update đề xuất|Chỉ nhận driver được phân phối tự động, loại trừ firmware và BIOS.|BOKG
+wu|Cài driver được Windows Update đề xuất|Gồm driver tiêu chuẩn đã tải và đang chờ cài. Loại trừ firmware và BIOS.|BOKG
 optional|Thêm driver tùy chọn|Chỉ dùng khi cần. Có thể thay driver hiện tại.
 rescan|Quét lại sau khi cài|Tìm thiết bị còn lỗi để kiểm tra tiếp.|BOKG
 #features|Windows Features|Chọn bật hoặc tắt theo từng mục. Bỏ chọn để giữ nguyên. Một số tính năng cần tải từ Microsoft hoặc khởi động lại.

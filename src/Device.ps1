@@ -5,47 +5,10 @@
     else{Log "Số thiết bị có lỗi • $($bad.Count)"}
 }
 function InstallDrivers([string]$printer='',[bool]$optional=$false){
+    if(!$printer){Start-HBWindowsUpdate}
     $session=New-Object -ComObject Microsoft.Update.Session
-    $search=$session.CreateUpdateSearcher()
-    $criteria="IsInstalled=0 and IsHidden=0 and Type='Driver'"
-    if(!$optional -and !$printer){$criteria+=' and IsAssigned=1'}
-    Log 'Đang tìm trình điều khiển qua Windows Update…'
-    $result=$search.Search($criteria)
-    if($result.ResultCode -ne 2){Warn "Kết quả quét Windows Update không đầy đủ • $($result.ResultCode)"}
-    $set=New-Object -ComObject Microsoft.Update.UpdateColl
-    $seen=@{}
-    foreach($u in $result.Updates){
-        $info="$($u.Title) $($u.DriverClass) $($u.DriverModel) $($u.DriverHardwareID)"
-        if($info -match 'firmware|BIOS|UEFI|system hardware update|microcode'){continue}
-        if($printer -and ($info -notmatch 'Canon' -or $info -notmatch $printer)){continue}
-        if(!$optional -and !$printer -and $u.BrowseOnly){continue}
-        if($u.InstallationBehavior.CanRequestUserInput){Warn "Cần thao tác riêng • $($u.Title)";continue}
-        if($u.DriverHardwareID -and $seen[$u.DriverHardwareID]){continue}
-        if($u.DriverHardwareID){$seen[$u.DriverHardwareID]=1}
-        if(!$u.EulaAccepted){$u.AcceptEula()}
-        Log $u.Title
-        [void]$set.Add($u)
-    }
-    if(!$set.Count){Log 'Không tìm thấy driver mới phù hợp.';return}
-    $dl=$session.CreateUpdateDownloader()
-    $dl.Updates=$set
-    Log "Tải $($set.Count) driver, không sao lưu lên USB."
-    $null=$dl.Download()
-    foreach($u in $set){
-        if($control.Cancel){break}
-        if(!$u.IsDownloaded){Warn "Chưa tải được • $($u.Title)";continue}
-        $one=New-Object -ComObject Microsoft.Update.UpdateColl
-        [void]$one.Add($u)
-        $ins=$session.CreateUpdateInstaller()
-        $ins.Updates=$one
-        if($ins.RebootRequiredBeforeInstallation){RestartNeeded;Warn 'Cần khởi động lại trước khi cài tiếp.';break}
-        try{
-            $r=$ins.Install()
-            $script:driversAttempted=$true
-            if($r.ResultCode -ne 2){Warn ('{0} • 0x{1:X8}' -f $u.Title,$r.GetUpdateResult(0).HResult)}else{Log "Đã cài $($u.Title)"}
-            if($r.RebootRequired){RestartNeeded}
-        }catch{Warn $_.Exception.Message}
-    }
+    $session.ClientApplicationID='WinKit HB'
+    Invoke-HBPatchRounds $session 'Driver' $optional $printer
 }
 function Spool([bool]$restart=$false){
     $svc=Get-Service -Name Spooler
@@ -118,6 +81,16 @@ function Read-CanonInf($source,$model){
     $inf=[IO.File]::ReadAllText($source)
     if($inf -notmatch 'Canon' -or $inf -notmatch $model){throw "Tệp INF không ghi nhận model Canon $model."}
 }
+function Get-CaptFiles($name){
+    $driver=Get-CimInstance Win32_PrinterDriver -ErrorAction Stop | Where-Object {
+        $_.Name -eq "$name,3,Windows x64"
+    } | Select-Object -First 1
+    if(!$driver){return}
+    foreach($file in $driver.DriverPath,$driver.ConfigFile,$driver.DataFile){
+        if(!$file -or ![IO.File]::Exists($file)){return}
+    }
+    return $driver
+}
 function Stage-CanonDriver($model){
     $source=$opt.Inf
     if($source -and $model -eq '2900' -and @($tasks -like 'canon:*').Count -gt 1){
@@ -154,10 +127,25 @@ function Stage-CanonDriver($model){
     if($control.Cancel){Warn 'Đã dừng trước khi đăng ký driver.';return}
     Register-PrintDriver $driverName $leaf $sha
     if($model -eq '2900'){
+        $files=Get-CaptFiles $driverName
+        if(!$files){
+            Log 'Chưa thấy đủ tệp driver CAPT. Đang đăng ký lại từ kho Windows…'
+            Register-PrintDriver $driverName $leaf $sha $true
+            for($i=0;$i -lt 8 -and !$files -and !$control.Cancel;$i++){
+                Start-Sleep -Milliseconds 500
+                $files=Get-CaptFiles $driverName
+            }
+            if(!$files){throw 'Print Spooler có tên driver nhưng chưa xác minh được tệp CAPT x64. Mở Xem driver đã cài để kiểm tra.'}
+        }
+        Log "Đã cài sẵn driver • $($files.DriverPath)"
         $pattern='(?i)LBP[\s-]*2900(?=287A|\D|$)'
         if(!(Get-CanonQueue $pattern)){
             if(Get-CaptPort){Complete-CaptQueue $pattern}
-            else{Log 'Máy in sẽ chỉ hiển thị trong Máy in & máy quét khi Windows nhận thiết bị và tạo hàng đợi in.'}
+            if(!(Get-CanonQueue $pattern)){
+                $device=Get-CimInstance Win32_PnPEntity |Where-Object {$_.Present -ne $false -and "$($_.DeviceID) $($_.Name)" -match $pattern}
+                if($device){Warn 'Đã có driver và thiết bị nhưng chưa có hàng đợi in. Mở Sửa lỗi để kiểm tra kết nối Canon 2900.'}
+                else{Log 'Chưa kết nối USB. Driver đã sẵn sàng. Device Manager và Printers có thể chưa hiện máy in cho đến khi kết nối.'}
+            }
         }
     }
     Log 'Hoàn tất bước chuẩn bị driver. Không cần kết nối máy in.'

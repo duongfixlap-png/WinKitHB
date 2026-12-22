@@ -155,12 +155,13 @@ function LocalSetup($key){
         '^remove:(.+)$'{Get-AppxPackage -Name $Matches[1]|Remove-AppxPackage;break}
         '^scan$'{Scan;break}
         '^winpatch$'{Install-HBWindowsUpdates;break}
-        '^wu$'{if($tasks -contains 'winpatch'){Start-HBWindowsUpdate};InstallDrivers '' ($tasks -contains 'optional');break}
+        '^wu$'{InstallDrivers '' ($tasks -contains 'optional');break}
         '^optional$'{if($tasks -notcontains 'wu'){InstallDrivers '' $true};break}
         '^rescan$'{
-            if($script:driversAttempted -and !$control.Restart -and !$control.Cancel -and $tasks -contains 'wu'){
-                Log 'Quét lượt hai sau khi đã cài driver.'
-                InstallDrivers '' ($tasks -contains 'optional')
+            if(!$control.Cancel -and ($tasks -contains 'wu' -or $tasks -contains 'optional' -or $tasks -contains 'winpatch')){
+                Log 'Kiểm tra cuối • quét lại các nhóm Windows Update đã chọn.'
+                if($tasks -contains 'wu' -or $tasks -contains 'optional'){InstallDrivers '' ($tasks -contains 'optional')}
+                if(!$control.Cancel -and $tasks -contains 'winpatch'){Install-HBWindowsUpdates}
             }
             Scan $true;break
         }
