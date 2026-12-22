@@ -14,6 +14,8 @@ partial class MainWindow {
     static string Channel=>Tech?"WinKitHB":"HoTroHB";
     static Version CurrentVersion=>Assembly.GetExecutingAssembly().GetName().Version;
     bool checking,interacted;
+    byte[] pendingImage;
+    Version pendingVersion;
     static byte[] DownloadRelease(string file,int limit){
         var req=(HttpWebRequest)WebRequest.Create(Feed+file);
         req.UserAgent="WinKitHB-Update/"+CurrentVersion;
@@ -48,22 +50,37 @@ partial class MainWindow {
         }
     }
     static Version Latest(){
-        var bucket=DateTime.UtcNow.ToString("yyyyMMddHHmm",System.Globalization.CultureInfo.InvariantCulture);
+        var bucket=Guid.NewGuid().ToString("N");
         var value=Encoding.ASCII.GetString(DownloadRelease("latest/download/version.txt?check="+bucket,80)).Trim();
         if(!Version.TryParse(value,out Version version)||version.Revision<0)throw new InvalidDataException("Thông tin phiên bản không hợp lệ.");
         return version;
     }
     static void ReplaceVerified(string target,byte[] exe,Version v,Action after){
-        string tmp=target+"."+Guid.NewGuid().ToString("N")+".new";
-        string old=target+".previous";
+        string stem=target+"."+Guid.NewGuid().ToString("N");
+        string tmp=stem+".new",old=stem+".previous";
         try{
             using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){f.Write(exe,0,exe.Length);f.Flush(true);}
-            if(AssemblyName.GetAssemblyName(tmp).Version!=v)throw new InvalidDataException("Sai phiên bản tệp.");
-            if(File.Exists(old))throw new IOException("Còn bản dự phòng tại "+old+". Kiểm tra trước khi cập nhật.");
+            var id=AssemblyName.GetAssemblyName(tmp);
+            if(id.Version!=v||id.Name!=Channel)throw new InvalidDataException("Sai phiên bản hoặc loại tệp.");
+            if(target==Exe&&AssemblyName.GetAssemblyName(target).Version!=CurrentVersion)throw new IOException("Tệp đã thay đổi. Hãy mở lại WinKit.");
             File.Move(target,old);
-            try{File.Move(tmp,target);after();}
-            catch{if(File.Exists(target))File.Move(target,tmp);File.Move(old,target);throw;}
+            bool installed=false;
+            try{File.Move(tmp,target);installed=true;after();}
+            catch{if(installed)File.Move(target,tmp);if(!File.Exists(target))File.Move(old,target);throw;}
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
+    }
+    static void CleanBackups(string target,Version current){
+        string prefix=Path.GetFileName(target)+".";
+        const string suffix=".previous";
+        foreach(string file in Directory.EnumerateFiles(Path.GetDirectoryName(target),prefix+"*"+suffix)){
+            string name=Path.GetFileName(file);
+            if(name.Length!=prefix.Length+32+suffix.Length||!name.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)||
+                !name.EndsWith(suffix,StringComparison.OrdinalIgnoreCase)||!Guid.TryParseExact(name.Substring(prefix.Length,32),"N",out _))continue;
+            try{
+                var id=AssemblyName.GetAssemblyName(file);
+                if(id.Name==Channel&&id.Version<current)File.Delete(file);
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(BadImageFormatException){}
+        }
     }
     async void CheckUpdate(bool manual){
         if(checking||busy)return;
@@ -73,28 +90,35 @@ partial class MainWindow {
             var next=await Task.Run(()=>Latest());
             if(next<=CurrentVersion){if(manual)Alert("Đã dùng bản mới nhất "+CurrentVersion+".");return;}
             var image=await Task.Run(()=>VerifyUpdate(DownloadRelease("download/v"+next+"/"+Channel+".hbupdate",16777216),Channel,next));
-            if(!IsVisible||busy||!IsEnabled)return;
-            if(!manual&&interacted){Title="Có bản mới "+next+"  •  Mở Tiện ích để cập nhật";return;}
+            if(!IsVisible)return;
+            if(busy||!IsEnabled||(!manual&&interacted)){
+                pendingImage=image;pendingVersion=next;
+                Title=WindowTitle+"  •  Sẽ cập nhật lên "+next+" khi đóng";
+                Note("Đã kiểm tra chữ ký bản "+next+". WinKit sẽ cập nhật khi đóng ứng dụng.");
+                return;
+            }
             if(manual&&!Ask("Cập nhật lên "+next+" và mở lại WinKit?"))return;
             ReplaceVerified(Exe,image,next,()=>Process.Start(new ProcessStartInfo(Exe,"--updated"){UseShellExecute=true,WorkingDirectory=Root}));
-            Close();
+            pendingImage=null;Close();
         }catch(Exception ex){
             Note("Cập nhật • "+ex.Message);
+            if(!manual)Title=WindowTitle+"  •  Chưa cập nhật được, xem Nhật ký";
             if(manual)Alert("Giữ nguyên bản hiện tại. "+ex.Message);
         }finally{checking=false;if(manual)Title=WindowTitle;}
     }
     string WindowTitle=>"Máy Tính Cường HB  •  "+(Tech?"WinKit kỹ thuật viên":"Hỗ trợ máy tính")+"  "+CurrentVersion;
     async void Startup(){
         var arg=Environment.GetCommandLineArgs();
+        Closed+=(s,e)=>{
+            if(pendingImage==null)return;
+            try{ReplaceVerified(Exe,pendingImage,pendingVersion,()=>{});}
+            catch(Exception ex){MessageBox.Show("Chưa cập nhật được WinKit. "+ex.Message,"Máy Tính Cường HB");}
+        };
         ContinuePlan();
         if(arg.Length==1)CheckUpdate(false);
-        if(arg.Contains("--updated")){
-            await Task.Delay(2500);
-            try{
-                string old=Exe+".previous";
-                if(File.Exists(old)&&AssemblyName.GetAssemblyName(old).Name==Channel&&AssemblyName.GetAssemblyName(old).Version<CurrentVersion)File.Delete(old);
-            }catch(Exception e){Note("Bản dự phòng • "+e.Message);}
-        }
+        await Task.Delay(2500);
+        try{await Task.Run(()=>CleanBackups(Exe,CurrentVersion));}
+        catch(Exception e){Note("Bản dự phòng • "+e.Message);}
     }
     static void TestUpdate(bool network){
         var version=network?Latest():CurrentVersion;
@@ -105,15 +129,19 @@ partial class MainWindow {
         data[data.Length-1]^=1;
         try{VerifyUpdate(data,Channel,version);throw new Exception("Sai chữ ký");}catch(InvalidDataException){}
         string dir=Path.Combine(Path.GetTempPath(),"HB-Check-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
-        string target=Path.Combine(dir,"Test.exe");
+        string target=Path.Combine(dir,"maytinhHB.exe");
         try{
+            File.WriteAllText(target+".previous","legacy");
             File.WriteAllText(target,"previous");
             try{ReplaceVerified(target,exe,version,()=>{throw new InvalidOperationException();});}catch(InvalidOperationException){}
             if(File.ReadAllText(target)!="previous")throw new Exception("Rollback failed");
             ReplaceVerified(target,exe,version,()=>{});
             if(!File.ReadAllBytes(target).SequenceEqual(exe))throw new Exception("Update failed");
+            ReplaceVerified(target,exe,version,()=>{});
+            CleanBackups(target,new Version(version.Major,version.Minor,version.Build,version.Revision+1));
+            if(File.ReadAllText(target+".previous")!="legacy"||Directory.GetFiles(dir).Length!=3)throw new Exception("Backup isolation failed");
         }finally{
-            foreach(var f in new[]{target,target+".previous"})if(File.Exists(f))File.Delete(f);
+            foreach(var f in Directory.GetFiles(dir))File.Delete(f);
             for(int i=0;;i++){
                 try{Directory.Delete(dir);break;}
                 catch(IOException)when(i<20){System.Threading.Thread.Sleep(100);}

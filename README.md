@@ -33,7 +33,7 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 
 ## Cập nhật
 
-Cả hai bản tự kiểm tra GitHub Releases khi mở. Nếu có bản mới, chương trình kiểm tra chữ ký RSA/SHA-256 của gói cập nhật, phiên bản và đúng loại ứng dụng rồi thay tệp và mở lại. Mất mạng không chặn công cụ cục bộ. Nếu đã thao tác trong lúc kiểm tra, vào **Tiện ích & kiểm tra → Kiểm tra cập nhật WinKit**. Tệp EXE cần nằm trong thư mục ghi được. Chữ ký của gói cập nhật không phải chứng chỉ Windows Authenticode. Windows có thể cảnh báo về nhà phát hành chưa xác minh.
+Cả hai bản tự kiểm tra GitHub Releases khi mở. Nếu có bản mới, chương trình kiểm tra chữ ký RSA/SHA-256 của gói cập nhật, phiên bản và đúng loại ứng dụng rồi thay tệp và mở lại. Mất mạng không chặn công cụ cục bộ. Từ 1.0.0.9, nếu đã thao tác trong lúc kiểm tra, bản mới tải xong sẽ được áp dụng khi đóng WinKit. Mỗi lần cập nhật dùng tên dự phòng riêng. Tệp .previous cũ không chặn cập nhật. Khi có lỗi, xem Nhật ký hoặc vào **Tiện ích & kiểm tra → Kiểm tra cập nhật WinKit**. Tệp EXE cần nằm trong thư mục ghi được. Chữ ký của gói cập nhật không phải chứng chỉ Windows Authenticode. Windows có thể cảnh báo về nhà phát hành chưa xác minh.
 
 Ứng dụng không nhúng thông tin đăng nhập GitHub. Máy khách chỉ yêu cầu thông tin bản phát hành và tệp đã ký tương ứng. Các trình cài ứng dụng và công cụ Windows kết nối tới nguồn riêng của chúng.
 
