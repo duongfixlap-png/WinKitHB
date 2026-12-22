@@ -20,9 +20,14 @@ if($mode -notin 'install','preview','cache','refresh'){throw 'Chế độ không
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 Add-Type -AssemblyName System.Drawing
 [void][IO.Directory]::CreateDirectory($work)
+$setupResults=@{}
 try{
     foreach($key in $tasks){
         if($control.Cancel){break}
+        if($mode -eq 'install' -and $control.Restart -and ($key -eq 'setupManual' -or $setupResults.ContainsKey('setupManual'))){
+            Log 'Chờ khởi động lại trước khi kiểm tra cuối, đổi chế độ Windows Update và bàn giao.'
+            break
+        }
         $script:warning=$false
         $events.Enqueue("start|$key")
         try{
@@ -30,6 +35,8 @@ try{
                 if($key -match '^app:(.+)$' -and !$packages[$Matches[1]]){throw 'Thiếu thông tin bộ cài.'}
                 if($key -match '^reg:(.+)$' -and !$tweaks.($Matches[1])){throw 'Thiếu dữ liệu tinh chỉnh.'}
                 Log "Kiểm tra kế hoạch • $key"
+            }elseif($mode -eq 'install' -and $key -eq 'setupManual'){
+                Complete-HBSetupUpdate $setupResults
             }elseif($mode -eq 'install' -and $key -eq 'removePoint'){
                 New-RemovalCheckpoint
             }elseif($mode -eq 'install' -and $key -eq 'officePurge'){
@@ -71,8 +78,9 @@ try{
                 if($mode -in 'cache','refresh' -and $key -notmatch '^(app:|office$|unicode$|fontfull$|dx$)'){throw 'Không phải bộ cài.'}
                 LocalSetup $key |ForEach-Object {if($_){Log "$_"}}
             }
+            $setupResults[$key]=!$script:warning
             if($script:warning){$events.Enqueue("warn|$key")}else{$events.Enqueue("done|$key")}
-        }catch{Log "$($_.Exception.Message) • dòng $($_.InvocationInfo.ScriptLineNumber)";$events.Enqueue("fail|$key");if($key -eq 'removePoint'){break}}
+        }catch{$setupResults[$key]=$false;Log "$($_.Exception.Message) • dòng $($_.InvocationInfo.ScriptLineNumber)";$events.Enqueue("fail|$key");if($key -eq 'removePoint'){break}}
     }
 }finally{
     try{[IO.Directory]::Delete($work,$true)}catch{Log "Chưa dọn xong tệp tạm • $work"}

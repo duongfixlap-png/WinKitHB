@@ -82,6 +82,7 @@ partial class MainWindow {
         string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
         if(Has("restoreOff"))notice+="\nTắt System Restore trên ổ Windows nếu chưa có điểm khôi phục. Máy sẽ không tạo được điểm mới cho đến khi bật lại.";
         if(Has("winpatch")||Has("wu")||Has("optional"))notice+="\nCó thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.";
+        if(Has("setupManual"))notice+="\nKhi hết bản vá và driver phù hợp, Windows Update sẽ hỏi trước khi tải trên máy Pro trở lên không bị quản lý. Giữ USB đến khi bàn giao xong.";
         if(Tech&&install&&(Page=="home"||Page=="drivers"))notice+="\nGiữ USB để WinKit chạy tiếp sau khi khởi động lại và đăng nhập, tối đa 3 lần.";
         if(Has("client"))notice+="\nĐể lại HoTroHB.exe và lối tắt trên Desktop của "+Environment.UserName+".";
         if(Has("officePurge"))notice+="\nGỡ toàn bộ Office Click-to-Run, kể cả Project, Visio và mọi ngôn ngữ. Lưu tài liệu và đóng ứng dụng Office trước. Bộ MSI cũ cần gỡ riêng.";
@@ -129,7 +130,7 @@ partial class MainWindow {
         }
         req["ConfirmedSetup"]=confirmedSetup;
         req["ConfirmRestoreOff"]=mode=="install"&&Admin&&pass==0&&which.Any(j=>j.Id=="restoreOff");
-        if(Tech&&Admin&&mode=="install"&&(confirmedSetup||pass>0||Page=="drivers"&&which.Any(j=>j.Id=="wu"||j.Id=="winpatch")))BeginResume(pass);
+        if(Tech&&Admin&&mode=="install"&&(confirmedSetup||pass>0||which.Any(j=>j.Id=="setupManual")||Page=="drivers"&&which.Any(j=>j.Id=="wu"||j.Id=="winpatch")))BeginResume(pass);
         busy=true;Render("log");
         Note("── "+DateTime.Now.ToString("dd/MM/yyyy")+" · "+(mode=="preview"?"CHẠY THỬ":mode=="install"?"THỰC HIỆN":"TẢI KHO")+" · "+running.Length+" tác vụ ──");
         var instance=control;
@@ -158,7 +159,8 @@ partial class MainWindow {
         bool stopped=(bool)control["Cancel"],restart=(bool)control["Restart"];
         if(!string.IsNullOrEmpty(error))Note("Lỗi phiên • "+error);
         int count=statuses.Values.Count(x=>x=="done");
-        taskName=(stopped?"Đã dừng":lastMode=="preview"?"Kết thúc chạy thử":"Kết thúc")+"   ·   "+count+" xong   ·   "+(running.Length-count)+" cần xem lại";
+        bool waiting=restart&&!stopped&&running.Any(j=>j.Id=="setupManual")&&!statuses.ContainsKey("setupManual");
+        taskName=(stopped?"Đã dừng":waiting?"Chờ khởi động lại":lastMode=="preview"?"Kết thúc chạy thử":"Kết thúc")+"   ·   "+count+" xong   ·   "+(finished-count)+" cần xem lại"+(finished<running.Length?"   ·   "+(running.Length-finished)+" chưa chạy":"");
         Note(taskName);
         if(restart)Note("Cần khởi động lại.");
         restartReady=restart&&lastMode=="install";
@@ -204,7 +206,8 @@ partial class MainWindow {
             if(running.Any(j=>j.Id=="officePurge")&&lastMode=="install"&&statuses.TryGetValue("officePurge",out var result)&&result=="done")
                 Add(footer,Btn("Cài Office",()=>Render("office"),"soft"),Dock.Right);
             var retry=running.Where(j=>j.Group!="uninstall"&&j.Id!="setupUac"&&(!statuses.ContainsKey(j.Id)||statuses[j.Id]!="done")).ToArray();
-            if(retry.Length>0)Add(footer,Btn("Thử lại mục lỗi",()=>{if(lastMode=="preview")Start(retry,"preview",false);else Confirm(retry,lastMode);}),Dock.Right);
+            if(retry.Any(j=>j.Id=="setupManual"))retry=running.Where(j=>retry.Contains(j)||j.Group=="drivers"||j.Id=="pending").ToArray();
+            if(retry.Length>0&&!(restartReady&&retry.Any(j=>j.Id=="setupManual")))Add(footer,Btn("Thử lại mục lỗi",()=>{if(lastMode=="preview")Start(retry,"preview",false);else Confirm(retry,lastMode);}),Dock.Right);
             if(previous!="home")Add(footer,Btn("Quay lại",()=>Render(previous)),Dock.Right);
         }
         Add(footer,Btn("Xuất báo cáo",()=>{

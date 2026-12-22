@@ -161,6 +161,7 @@ partial class MainWindow {
         var modes=Add(main,new WrapPanel{Margin=M(0,13,0,13)});
         if(Tech){
             Add(main,Txt("Setup cài bộ 849 tệp font và đặt hình nền HB theo bản Windows. UAC tắt sau khi khởi động lại. Chỉ chạy khi chủ máy đồng ý. BitLocker giữ nguyên.",14,ink,true));
+            if(JobsFor("home").Any(j=>j.Id=="setupManual"))Add(main,Txt("Sau khi xác nhận hết bản vá và driver phù hợp, Windows Update sẽ hỏi trước khi tải trên máy hỗ trợ.",13,grey));
             for(int n=0;n<tabs.Length;n++){int k=n;Add(modes,Btn(tabs[k],()=>{Preset(k);Render("home");},Profile==k?"primary":"",13));}
         }
         Add(modes,Btn("Sửa lỗi",()=>Render("fix"),Tech?"soft":"primary",17));

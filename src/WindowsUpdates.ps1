@@ -147,3 +147,65 @@ function Install-HBWindowsUpdates {
     $session.ClientApplicationID='WinKit HB'
     Invoke-HBPatchRounds $session
 }
+function Test-HBRebootPending {
+    return ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -or
+        (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
+        (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'))
+}
+function New-HBFinalSession {
+    $session=New-Object -ComObject Microsoft.Update.Session
+    $session.ClientApplicationID='WinKit HB'
+    return $session
+}
+function Complete-HBSetupUpdate($results){
+    if(!$tech -or $mode -ne 'install' -or $tasks -notcontains 'setupManual'){throw 'Chỉ áp dụng trong Setup 1 chạm.'}
+    $required=@('wu','winpatch','rescan','pending')+@($tasks | Where-Object {$_ -match '^(optional$|scan$|canon:|printpkg:)'})
+    $unfinished=@($required | Where-Object {$results[$_] -ne $true})
+    if($unfinished.Count){
+        Warn "Giữ nguyên Windows Update. Tác vụ chưa đạt • $($unfinished -join ', ')"
+        return
+    }
+    if($control.Cancel -or $control.Restart){Warn 'Chưa chuyển chế độ Windows Update.';return}
+    Log 'Quét xác nhận trước khi chuyển Windows Update sang thông báo trước khi tải.'
+    $session=New-HBFinalSession
+    $installer=$session.CreateUpdateInstaller()
+    if($installer.IsBusy){Warn 'Windows Update vẫn đang cài. Giữ nguyên chế độ cập nhật.';return}
+    $optional=$tasks -contains 'optional'
+    for($pass=0;$pass -lt 2;$pass++){
+        $software=@(Find-HBPatches $session 'Software')
+        if($control.Cancel){Warn 'Đã dừng kiểm tra.';return}
+        $drivers=@(Find-HBPatches $session 'Driver' $optional)
+        $remaining=$software+$drivers
+        if($control.Cancel){Warn 'Đã dừng kiểm tra.';return}
+        if($control.Restart -or $installer.RebootRequiredBeforeInstallation -or (Test-HBRebootPending)){
+            RestartNeeded
+            Warn 'Windows vừa yêu cầu khởi động lại. Chưa chuyển sang thủ công.'
+            return
+        }
+        if(!$remaining.Count -or $pass -or $script:warning -or $installer.IsBusy){break}
+        Log "Phát hiện thêm $($remaining.Count) gói. Cài bổ sung trước khi xác nhận lại."
+        if($drivers.Count){Invoke-HBPatchRounds $session 'Driver' $optional}
+        if($software.Count -and !$control.Cancel -and !$control.Restart){Invoke-HBPatchRounds $session 'Software'}
+        if($control.Cancel -or $control.Restart -or $script:warning){Warn 'Chưa hoàn tất lượt cài bổ sung. Giữ nguyên Windows Update.';return}
+        Scan $true
+    }
+    if($remaining.Count -or $script:warning -or $installer.IsBusy){
+        foreach($u in $remaining){Log "Còn chờ • $($u.Title)"}
+        Warn 'Còn cập nhật hoặc chưa xác minh được kết quả. Giữ nguyên chế độ Windows Update.'
+        return
+    }
+    Log 'Đã xác nhận hết bản vá và driver phù hợp.'
+    $edition=(Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
+    if($edition -notmatch '^(Professional|Enterprise|Education|IoTEnterprise)' -or
+        (Get-CimInstance Win32_ComputerSystem).PartOfDomain -ne $false -or
+        (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' -ErrorAction Ignore).WUServer -or
+        (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Update' -ErrorAction Ignore).AllowAutoUpdate_ProviderSet){
+        Log 'Giữ nguyên Windows Update vì phiên bản Windows không hỗ trợ hoặc máy có chính sách quản lý.'
+        return
+    }
+    if($control.Cancel -or $control.Restart){Warn 'Chưa chuyển chế độ Windows Update.';return}
+    ChangeUpdateMode 'wumanual'
+    $au=Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -ErrorAction Stop
+    if($au.AUOptions -ne 2 -or $au.NoAutoUpdate -ne 0){throw 'Chưa xác minh được chính sách Windows Update.'}
+    Log 'Đã lưu chế độ thông báo trước khi tải. Vẫn có thể kiểm tra và cài bản vá thủ công.'
+}

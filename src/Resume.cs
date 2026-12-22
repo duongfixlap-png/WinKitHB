@@ -25,7 +25,7 @@ partial class MainWindow {
     string RebootLog=>Path.Combine(Local,"before-reboot.txt");
     string[] RemainingJobs(){
         var scans=new[]{"winpatch","wu","optional","rescan","pending","checksecurity","connect","info"};
-        return running.Where(j=>j.Id!="setupUac"&&j.Id!="restoreOff"&&(scans.Contains(j.Id)||!statuses.TryGetValue(j.Id,out string status)||status=="fail"||status=="warn"&&j.Download))
+        return running.Where(j=>j.Id!="setupUac"&&j.Id!="restoreOff"&&(scans.Contains(j.Id)||!statuses.TryGetValue(j.Id,out string status)||status=="fail"||status=="warn"&&(j.Download||j.Group=="canon"||j.Id=="setupManual"||j.Id=="scan")))
             .Select(j=>j.Id).Distinct().ToArray();
     }
     void BeginResume(int pass){

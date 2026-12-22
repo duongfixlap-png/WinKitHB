@@ -311,7 +311,7 @@ function DeviceInfo($key){
             }catch{Warn "Chưa đọc được BitLocker $env:SystemDrive • $($_.Exception.Message)"}
         }
         'pending'{
-            if((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')){RestartNeeded}
+            if(Test-HBRebootPending){RestartNeeded}
             else{Log 'Windows Update chưa yêu cầu khởi động lại.'}
         }
     }

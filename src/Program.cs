@@ -16,7 +16,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.19")]
+[assembly: AssemblyVersion("1.0.0.20")]
 
 namespace HB {
 internal sealed class Job {
@@ -65,7 +65,7 @@ partial class MainWindow:Window {
     string Page="home";
     int Profile=1;
     bool leave=true;
-    bool autoRestart=false, busy=false;
+    bool autoRestart=Tech, busy=false;
     string lastMode="install";
     Job[] running=new Job[0];
     int finished;
@@ -99,7 +99,10 @@ partial class MainWindow:Window {
             jobs.Insert(i++,new Job("app:"+a.key,a.name,rt?"runtime":"apps",desc,use));
         }
         jobs.Add(client);
-        if(Tech)jobs.Add(new Job("wallpaper","Đặt hình nền Máy Tính Cường HB theo bản Windows","setup"));
+        if(Tech){
+            jobs.Add(new Job("wallpaper","Đặt hình nền Máy Tính Cường HB theo bản Windows","setup"));
+            jobs.Add(new Job("setupManual","Quét lần cuối và chuyển Windows Update sang thông báo trước khi tải","setup"));
+        }
         opts["Year"]="2021";opts["Arch"]="64";opts["Language"]="en-us";opts["Edition"]="Volume";
         opts["Force"]=false;opts["AutoKey"]=true;opts["Share"]="";opts["Printer"]="";opts["Iso"]="";opts["Inf"]="";
         foreach(string k in new[]{"vni","abc","fontcustom","esign","itax"})opts[k]="";
@@ -125,6 +128,23 @@ partial class MainWindow:Window {
         opts["Year"]=p.Year;opts["Language"]=p.Language;opts["Arch"]=p.Arch;opts["Edition"]=p.Edition;opts["AutoKey"]=p.AutoKey;leave=p.Leave;Profile=4;
     }
     bool CanDeliver(string page)=>Tech&&new[]{"home","apps","office","drivers","canon","fonts","runtime","features"}.Contains(page);
+    static int SetupOrder(Job j){
+        switch(j.Id){
+            case "restore":return -1;
+            case "cleanPins":return 80;
+            case "startupTrim":return 81;
+            case "scan":return 82;
+            case "wu":case "optional":return 83;
+            case "winpatch":return 84;
+            case "rescan":return 85;
+            case "setupUac":return 86;
+            case "pending":return 87;
+            case "setupManual":return 88;
+            case "fontcheck":case "startup":case "checksecurity":return 90;
+            case "client":return 100;
+            default:return j.Group=="check"?90:0;
+        }
+    }
     Job[] JobsFor(string page){
         if(page=="log")return new Job[0];
         var js=jobs.Where(j=>page=="cache"?j.Cache&&j.Download:j.Selected&&(page=="home"?groupOrder.Contains(j.Group):j.Group==page)).ToList();
@@ -134,10 +154,15 @@ partial class MainWindow:Window {
                 if(!js.Any(j=>j.Id=="fontfull"))js.Add(jobs.Single(j=>j.Id=="fontfull"));
                 js.Add(jobs.Single(j=>j.Id=="wallpaper"));
                 js.RemoveAll(j=>j.Id=="uacsettings");
+                js.RemoveAll(j=>j.Id=="wuon"||j.Id=="wuoff"||j.Id=="wumanual");
+                if(js.Any(j=>j.Id=="wu")&&js.Any(j=>j.Id=="winpatch")){
+                    foreach(var id in new[]{"rescan","pending","setupManual"})
+                        if(!js.Any(j=>j.Id==id))js.Add(jobs.Single(j=>j.Id==id));
+                }
                 js.Add(new Job("setupUac","Tắt UAC sau khi khởi động lại","setup"));
             }
         }
-        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="winpatch"?91:j.Id=="pending"?94:j.Id=="fontcheck"?95:j.Id=="cleanPins"?96:j.Id=="startupTrim"?97:j.Id=="startup"?98:j.Id=="rescan"?99:j.Id=="client"?100:j.Id=="setupUac"?101:0).ToArray();
+        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(SetupOrder).ToArray();
     }
     Hashtable Request(Job[] js,string mode){
         var o=(Hashtable)opts.Clone();
@@ -189,8 +214,11 @@ partial class MainWindow:Window {
                     window.running=setup;
                     foreach(var j in setup)window.statuses[j.Id]="done";
                     window.statuses["office"]="fail";
+                    window.statuses.Remove("setupManual");
+                    window.statuses.Remove("client");
+                    window.statuses["canon:2900"]="warn";
                     var remaining=window.RemainingJobs();
-                    if(!remaining.Contains("office")||!remaining.Contains("winpatch")||remaining.Contains("client")||remaining.Contains("setupUac")||remaining.Contains("fontfull"))throw new Exception("Sai danh sách tiếp tục");
+                    if(new[]{"office","wu","winpatch","rescan","pending","canon:2900","setupManual","client"}.Any(id=>!remaining.Contains(id))||remaining.Contains("setupUac")||remaining.Contains("fontfull"))throw new Exception("Sai danh sách tiếp tục");
                     window.running=new Job[0];window.statuses.Clear();
                     printer.Selected=true;
                     if(!window.JobsFor("canon").SequenceEqual(new[]{printer,window.client}))throw new Exception("Thiếu bản khách khi cài Canon");
@@ -200,6 +228,9 @@ partial class MainWindow:Window {
                     for(int profile=0;profile<4;profile++){
                         window.Preset(profile);
                         var plan=window.JobsFor("home");
+                        var order=plan.Select(j=>j.Id).ToList();
+                        var sequence=new[]{"wu","winpatch","rescan","setupUac","pending","setupManual","info","client"};
+                        if(!order.Where(sequence.Contains).SequenceEqual(sequence))throw new Exception("Sai thứ tự kiểm tra Windows Update và bàn giao");
                         if(plan.Count(j=>j.Id=="canon:2900")!=1)throw new Exception("Thiếu driver Canon 2900");
                         if(plan.Count(j=>j.Id=="region")!=1||plan.Count(j=>j.Id=="timesync")!=1)throw new Exception("Thiếu cấu hình vùng hoặc đồng bộ giờ");
                         if(!plan.Any(j=>j.Id=="cortanaOff")||plan.Any(j=>j.Id=="restoreOff"||j.Id=="restoreOn"))throw new Exception("Sai cấu hình Cortana hoặc System Restore");
@@ -209,7 +240,7 @@ partial class MainWindow:Window {
                     }
                     window.Preset(1);
                 }
-                if(setup.Count(j=>j.Id=="setupUac")!=(Tech?1:0)||(Tech&&setup.Last().Id!="setupUac")||window.JobsFor("system").Any(j=>j.Id=="setupUac"))throw new Exception("Sai phạm vi Setup");
+                if(setup.Count(j=>j.Id=="setupUac")!=(Tech?1:0)||setup.Count(j=>j.Id=="setupManual")!=(Tech?1:0)||new[]{"drivers","system"}.Any(page=>window.JobsFor(page).Any(j=>j.Group=="setup")))throw new Exception("Sai phạm vi Setup");
                 var all=window.jobs.Where(j=>Tech||j.Id!="client").Concat(setup.Where(j=>j.Id=="setupUac")).ToArray();
                 var ctrl=Control();
                 string error=RunEngine(window.Request(all,"preview"),ctrl,window.messages);
