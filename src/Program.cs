@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.0.1")]
 
 namespace HB {
 internal sealed class Job {
@@ -146,10 +146,12 @@ partial class MainWindow:Window {
     public static int Main(string[] args){
         bool test=args.Length>0&&args[0]=="--verify";
         try{
+            System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
             var app=new Application();
             var window=new MainWindow();
             if(test){
                 var output=new List<string>();
+                if(args.Contains("--update-test")||args.Contains("--online-test")){TestUpdate(args.Contains("--online-test"));output.Add("Update validation OK");}
                 foreach(string p in window.pages.Keys.Concat(new[]{"home"}).Concat(Tech?new[]{"cache"}:new string[0])){
                     window.Render(p);window.Measure(new Size(1230,810));window.Arrange(new Rect(0,0,1230,810));window.UpdateLayout();
                     output.Add("UI "+p);
@@ -167,7 +169,6 @@ partial class MainWindow:Window {
                     if(err!=null||window.messages.Count(m=>m.StartsWith("done|"))!=safe.Length)
                         throw new Exception(err+string.Join("\n",output));
                 }
-                if(args.Contains("--update-test")||args.Contains("--online-test")){TestUpdate(args.Contains("--online-test"));output.Add("Update validation OK");}
                 if(args.Contains("--render")){window.Render("home");window.Snapshot();}
                 File.WriteAllLines(Exe+".test.txt",output);
                 return 0;
