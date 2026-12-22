@@ -131,16 +131,7 @@ function LocalSetup($key){
             break
         }
         '^office$'{InstallOffice;break}
-        '^shortcuts$'{
-            foreach($pair in @(@('WINWORD','Word'),@('EXCEL','Excel'),@('POWERPNT','PowerPoint'))){
-                $file=$null
-                foreach($hive in 'HKLM:\SOFTWARE','HKLM:\SOFTWARE\WOW6432Node'){
-                    $rk=Get-Item "$hive\Microsoft\Windows\CurrentVersion\App Paths\$($pair[0]).exe" -ErrorAction Ignore
-                    if($rk){$file=$rk.GetValue('').Trim('"');break}
-                }
-                if($file -and [IO.File]::Exists($file)){Shortcut $pair[1] $file}else{Warn "Chưa tìm thấy $($pair[1])"}
-            };break
-        }
+        '^shortcuts$'{Add-HBDesktopApps $true;break}
         '^officecfg$'{
             if(Get-Process WINWORD -ErrorAction Ignore){throw 'Đóng Word trước khi chỉnh.'}
             $word=New-Object -ComObject Word.Application
@@ -162,7 +153,16 @@ function LocalSetup($key){
             };break
         }
         '^(vni|abc|fontcustom)$'{FontInstall $opt[$key];break}
-        '^desktop$'{foreach($guid in '{20D04FE0-3AEA-1069-A2D8-08002B30309D}','{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}'){SetValue $desk $guid 0};break}
+        '^desktop$'{
+            SetValue $advanced HideIcons 0
+            foreach($guid in '{20D04FE0-3AEA-1069-A2D8-08002B30309D}','{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}','{645FF040-5081-101B-9F08-00AA002F954E}'){
+                SetValue $desk $guid 0
+                SetValue "$explorer\HideDesktopIcons\ClassicStartMenu" $guid 0
+            }
+            break
+        }
+        '^appicons$'{Add-HBDesktopApps;break}
+        '^(diagnosticMin|backgroundOff)$'{Set-HBPrivacy $key $build;break}
         '^networkicon$'{SetValue $desk '{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}' 0;break}
         '^usericon$'{SetValue $desk '{59031a47-3f72-44a7-89c5-5595fe6b30ee}' 0;break}
         '^explorer$'{SetValue $advanced 'LaunchTo' 1;break}

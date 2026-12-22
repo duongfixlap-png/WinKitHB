@@ -277,6 +277,7 @@ partial class MainWindow {
         if(p=="cache")Add(row,Btn("Mở thư mục",()=>{var dir=Path.Combine(Root,"Packages");Directory.CreateDirectory(dir);Open(dir);}));
         if(p=="apps")Add(row,Btn("Trang Cục Thuế",()=>Open("https://dichvucong.gdt.gov.vn/tthc/trogiup/views"),"link"));
         if(p=="features")Add(row,Btn("Quản lý trong Windows",()=>Sys("optionalfeatures.exe"),"link"));
+        if(p=="perf")Add(main,Btn("Chẩn đoán và phản hồi trong Windows",()=>Open("ms-settings:privacy-feedback"),"link")).HorizontalAlignment=HorizontalAlignment.Left;
         if(p=="perf"){
             Add(row,Btn("Ứng dụng khởi động",()=>Open("ms-settings:startupapps")));
             Add(row,Btn("Khôi phục mục đã tắt",()=>Confirm(new[]{new Job("startupUndo","Khôi phục các mục khởi động WinKit đã tắt","perf")},"install"),"soft"));

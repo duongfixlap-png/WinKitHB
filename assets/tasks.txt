@@ -51,9 +51,10 @@ canon:3010|Canon MF3010|Máy in đa chức năng
 canon:241|Canon MF241d|Máy in đa chức năng
 canon:244|Canon MF244dw|Máy in đa chức năng
 #ui|Giao diện|Thiết lập cho người dùng hiện tại. Đăng xuất và đăng nhập lại để áp dụng đầy đủ.
-desktop|Hiện This PC và Control Panel|Các biểu tượng trên Desktop.|BOKG
-networkicon|Hiện Network|Thêm biểu tượng mạng trên Desktop.|OK
-usericon|Hiện thư mục người dùng|Biểu tượng Desktop.
+desktop|Hiện This PC, Control Panel và Thùng rác|Hiển thị biểu tượng Desktop cho người dùng hiện tại.|BOKG
+networkicon|Hiện Network|Thêm biểu tượng mạng trên Desktop.|BOKG
+usericon|Hiện thư mục người dùng|Biểu tượng Desktop.|BOKG
+appicons|Lối tắt ứng dụng cần thiết|Chrome, Cốc Cốc, Zalo, EVKey, UltraViewer, Word, Excel và PowerPoint nếu có. Bỏ qua lối tắt đã tồn tại.|BOKG
 explorer|Mở File Explorer vào This PC|Mở danh sách ổ đĩa thay cho trang chủ.|BOKG
 reg:ShowExt|Hiện đuôi tệp|Mở rộng tên tệp trong Explorer.|BOKG
 reg:HiddenFiles|Hiện tệp ẩn|Giữ nguyên bảo vệ tệp hệ thống.
@@ -77,6 +78,8 @@ trim|Kiểm tra TRIM|Đọc trạng thái thông báo xóa của hệ thống t�
 power|Thời gian tắt màn hình và ngủ|Pin 5 / 15 phút, cắm điện 15 phút / không ngủ.
 startupTrim|Giữ EVKey, tắt ứng dụng khởi động không cần thiết|Tắt tự mở Zalo, Teams, Zoom, OneDrive, Google Drive, trình duyệt và các ứng dụng phổ biến. Giữ mục hệ thống và mục chưa nhận diện.|BOKG
 startup|Rà soát ứng dụng khởi động|Liệt kê trạng thái bật hoặc tắt trong nhật ký.
+diagnosticMin|Tắt dữ liệu chẩn đoán tùy chọn|Dùng mức thấp nhất của bản Windows và tắt đề xuất cá nhân hóa dựa trên dữ liệu chẩn đoán.|BOKG
+backgroundOff|Hạn chế ứng dụng Windows chạy nền|Có thể làm chậm đồng bộ thư và tin nhắn. Không dừng dịch vụ Windows hoặc phần mềm desktop.|BOKG
 #clean|Dọn dẹp|Giữ lại Downloads, Windows.old và dữ liệu cá nhân. Chọn riêng từng ứng dụng cần gỡ.
 temp|Dọn tệp tạm cũ|Chỉ xóa tệp rời trong Temp quá 7 ngày, bỏ qua tệp bận và liên kết.|BOKG
 delivery|Dọn bộ nhớ đệm cập nhật|Delivery Optimization nếu có.

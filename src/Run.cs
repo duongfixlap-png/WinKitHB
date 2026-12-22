@@ -91,6 +91,7 @@ partial class MainWindow {
         if((Has("canon:2900")||Has("fix2900"))&&string.IsNullOrEmpty((string)opts["Inf"]))notice+="\nNếu cần, tải CAPT 3.30 x64 theo điều khoản Canon. Hãng chưa liệt kê Windows 11 trong danh sách hỗ trợ.";
         if(Has("wuoff"))notice+="\nTắt cập nhật tự động làm tăng nguy cơ bỏ sót bản vá.";
         if(Has("startupTrim"))notice+="\nTắt tự mở ứng dụng thông dụng, gồm cả mục dùng chung. OneDrive và Google Drive chỉ đồng bộ khi mở lại.";
+        if(Has("backgroundOff"))notice+="\nChặn ứng dụng Windows chạy nền có thể làm chậm đồng bộ thư và tin nhắn.";
         if(Has("name"))notice+="\nTên hiển thị của "+Environment.UserName+" sẽ là Máy Tính HB.";
         if(Has("office")||which.Any(j=>j.Download||j.Id=="wu"||j.Id=="optional"||j.Id.StartsWith("canon:")))notice+="\nChỉ tiếp tục nếu có quyền cài và đồng ý điều khoản các gói được chọn.";
         bool restart=autoRestart&&Page=="home"&&install;

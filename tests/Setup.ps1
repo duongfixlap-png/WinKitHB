@@ -38,7 +38,7 @@ if(!$restart -or $writes -ne 2 -or $setting -ne 0){throw 'Setup failed'}
 $restart=$false
 LocalSetup 'setupUac'
 if($restart -or $writes -ne 2){throw 'Repeated write'}
-foreach($case in @{'FullyDecrypted'='hoàn toàn';'DecryptionInProgress'='42%';'DecryptionPaused'='tạm dừng';'FullyEncrypted'='vẫn mã hóa'}.GetEnumerator()){
+foreach($case in @{'FullyDecrypted'='Ổ không mã hóa';'EncryptionInProgress'='đang mã hóa';'EncryptionPaused'='tạm dừng mã hóa';'DecryptionInProgress'='42%';'DecryptionPaused'='tạm dừng';'FullyEncrypted'='vẫn mã hóa'}.GetEnumerator()){
     $report='';$state=$case.Key
     DeviceInfo 'checksecurity'
     if(!$report.Contains($case.Value)){throw $report}

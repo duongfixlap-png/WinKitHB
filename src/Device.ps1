@@ -278,7 +278,9 @@ function DeviceInfo($key){
                 $bl=Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
                 $label="BitLocker $env:SystemDrive"
                 switch([string]$bl.VolumeStatus){
-                    'FullyDecrypted' {Log "$label • Đã giải mã hoàn toàn"}
+                    'FullyDecrypted' {Log "$label • Ổ không mã hóa. Không cần xử lý."}
+                    'EncryptionInProgress' {Warn "$label • Windows đang mã hóa, đã hoàn thành $($bl.EncryptionPercentage)%."}
+                    'EncryptionPaused' {Warn "$label • Windows đang tạm dừng mã hóa."}
                     'DecryptionInProgress' {Warn "$label • Đang giải mã, còn $($bl.EncryptionPercentage)% dữ liệu mã hóa"}
                     'DecryptionPaused' {Warn "$label • Đã tạm dừng giải mã"}
                     'FullyEncrypted' {

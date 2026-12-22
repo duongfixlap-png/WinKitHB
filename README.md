@@ -20,6 +20,10 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 
 ## Bộ font và giao diện
 
+Từ 1.0.0.12, bốn cấu hình có sẵn hiển thị This PC, Control Panel, Thùng rác, Network và thư mục người dùng. WinKit tạo lối tắt cho Word, Excel, PowerPoint, Chrome, Cốc Cốc, Zalo, EVKey và UltraViewer nếu tìm thấy ứng dụng và chưa có lối tắt cùng tên trên Desktop riêng hoặc chung.
+
+Trong **Hiệu năng**, WinKit yêu cầu mức dữ liệu chẩn đoán thấp nhất mà Windows hỗ trợ và hạn chế ứng dụng Windows chạy nền. Home có thể không áp dụng hết chính sách. Ứng dụng thư và trò chuyện có thể chậm đồng bộ. Các thao tác này không dừng dịch vụ hay tiến trình desktop. Máy thuộc miền được bỏ qua. Kiểm tra BitLocker chỉ đọc trạng thái, không tự thay đổi mã hóa.
+
 Từ 1.0.0.11, Setup 1 chạm tự chọn hình nền cửa hàng theo Windows 10 hoặc 11 và lưu vào %LOCALAPPDATA%\MayTinhCuongHB\Wallpapers. Hai ảnh được nhúng sẵn trong bản kỹ thuật viên. WinKit dùng chế độ vừa màn hình để thông tin ở góc phải không bị cắt. Chạy thử, cập nhật và mở bản hỗ trợ không đổi hình nền.
 
 Setup 1 chạm kiểm tra bộ 849 tệp theo danh mục SHA-256. WinKit tìm Bo_Font_Full cạnh EXE, ở gốc ổ đĩa hoặc thư mục cha. Nếu thiếu thì dùng kho Packages hoặc tải [bộ font HB](https://github.com/duongfixlap-png/WinKitHB/releases/download/v1.0.0.10/Bo_Font_Full.zip). Có 784 nội dung riêng biệt và 65 bản trùng. WinKit giữ tệp Windows cùng tên. Bộ font do cửa hàng cung cấp, giấy phép mã nguồn không áp dụng cho các font.
@@ -72,6 +76,7 @@ Máy dựng cần Windows x64, Windows PowerShell 5.1, PowerShell 7 và .NET SDK
 powershell.exe -NoProfile -File .\tests\Plans.ps1
 powershell.exe -NoProfile -File .\tests\OfficeMedia.ps1
 powershell.exe -NoProfile -File .\tests\Setup.ps1
+powershell.exe -NoProfile -File .\tests\Desktop.ps1
 powershell.exe -NoProfile -File .\tests\Startup.ps1
 powershell.exe -NoProfile -File .\tests\Updates.ps1
 powershell.exe -NoProfile -File .\tests\Delivery.ps1 -Online
