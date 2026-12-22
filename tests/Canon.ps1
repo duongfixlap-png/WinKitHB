@@ -8,7 +8,7 @@ $control=@{Cancel=$false}
 $opt=@{Inf=''}
 function Log($s){$script:report+="$s`n"}
 function Warn($s){$script:warned=$true;Log $s}
-function Spool {}
+function Spool {$script:spools++}
 function Start-Sleep { [Threading.Thread]::Sleep(25) }
 function Get-Service { @{StartType=$script:service} }
 function InstallDrivers {$script:wu++;throw 'WU unavailable'}
@@ -23,13 +23,16 @@ function Add-Printer($Name,$DriverName,$PortName){
     $script:queue=$true
 }
 function Exec($file,$arguments){
-    if($file -ne 'pnputil.exe' -or $arguments -notmatch '^/add-driver ".+\.inf" /install$'){throw 'Bad install'}
+    if($file -ne 'pnputil.exe' -or $arguments -notmatch '^/add-driver ".+\.inf"( /install)?$'){throw 'Bad install'}
+    $script:lastArgs=$arguments
+    if(!$skipPublish){$script:published='oem123.inf'}
     $script:staged++
 }
 try{
     if($Online){
         [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
         $src=Get-Capt2900
+        if((Digest $src) -ne 'A24845B70C4F6671EE861413C5086A04399216F8DDA59AFC7FB402507A14DC97' -or (Get-Item $src).Length -ne 2969){throw 'Wrong CAPT identity'}
         if(!(Test-Path (Join-Path (Split-Path $src) 'CNAB4M.DL_'))){throw 'Missing driver files'}
         "CAPT validated online, files: $((Get-ChildItem (Split-Path $src)).Count)"
     }
@@ -40,20 +43,31 @@ try{
     $sample=Join-Path $work 'test.inf'
     [IO.File]::WriteAllText($sample,'Canon LBP2900')
     function Get-Capt2900 {$script:downloads++;return $sample}
+    function Digest($path){'A24845B70C4F6671EE861413C5086A04399216F8DDA59AFC7FB402507A14DC97'}
+    function Find-PublishedInf($length,$sha){$script:published}
     $report='';$wu=0;$downloads=0;$staged=0;$connected=$false;$service='Disabled';$queue=$false
     Canon '2900'
-    if(!$warned -or $queue -or $wu -or $staged -ne 1 -or $downloads -ne 1){throw "Disabled WU failed $report"}
+    if($warned -or $queue -or $wu -or $spools -or $lastArgs -match '/install' -or $staged -ne 1 -or $downloads -ne 1){throw "Staging failed $report"}
+    Canon '2900'
+    if($warned -or $staged -ne 1 -or $downloads -ne 1){throw 'Duplicate installation'}
     $connected=$true;$port='USB004';$warned=$false;$service='Manual'
     Canon '2900' $true
-    if($warned -or !$queue -or $wu -ne 1 -or $downloads -ne 2){throw "Fallback failed $report"}
+    if($warned -or !$queue -or $wu -ne 1 -or $downloads -ne 2 -or $lastArgs -notmatch '/install'){throw "Fallback failed $report"}
     Canon '2900'
     if($staged -ne 2){throw 'Reinstalled healthy printer'}
-    $queue=$false;$port='';$opt.Inf=$sample
+    $queue=$false;$port='';$opt.Inf=$sample;$published=$null
     Canon '2900'
-    if($queue -or !$warned -or $wu -ne 1 -or $downloads -ne 2 -or $staged -ne 3){throw 'Local INF or unknown port failed'}
+    if($queue -or $warned -or $wu -ne 1 -or $downloads -ne 2 -or $staged -ne 3){throw 'Local INF failed'}
     $control.Cancel=$true
     Canon '2900'
-    if($staged -ne 3){throw 'Cancelled install'}
+    if(!$warned -or $staged -ne 3){throw 'Cancelled install'}
+    $control.Cancel=$false;$warned=$false;$published=$null;$connected=$false
+    [IO.File]::WriteAllText($sample,'Canon LBP3300')
+    Canon '3300'
+    if($warned -or $staged -ne 4 -or $lastArgs -match '/install'){throw 'Staging other model failed'}
+    $published=$null;$skipPublish=$true
+    Canon '3300'
+    if(!$warned){throw 'Unverified staging reported success'}
     'Canon fixtures OK'
 }finally{
     if((Split-Path $work -Leaf) -match '^HBCanon-[a-f0-9]{32}$' -and (Split-Path $work) -eq [IO.Path]::GetTempPath().TrimEnd('\')){[IO.Directory]::Delete($work,$true)}

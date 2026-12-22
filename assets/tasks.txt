@@ -38,8 +38,8 @@ unicode|Unicode · Noto Sans|Font tiếng Việt từ Google Fonts, giấy phép
 vni|Bộ VNI|Dùng thư mục Fonts\VNI trên USB hoặc chọn nguồn.
 abc|Bộ TCVN3 (ABC)|Dùng thư mục Fonts\TCVN3 trên USB hoặc chọn nguồn.
 fontcustom|Bộ font của cửa hàng|Thêm .ttf và .otf từ thư mục Fonts\Custom.
-#canon|Máy in Canon|Cắm máy in trước khi tìm driver trên Windows Update. Trình cài chính hãng có thể yêu cầu rút và cắm lại USB.
-canon:2900|Canon LBP2900 / 2900B|Tự tải CAPT x64 từ Canon nếu Windows Update không có driver. Canon chưa liệt kê Windows 11.
+#canon|Máy in Canon|Cài sẵn driver không cần kết nối máy in. LBP2900 tự tải từ Canon. Với model khác, chọn INF để cài trước hoặc kết nối máy in để tìm qua Windows Update.
+canon:2900|Canon LBP2900 / 2900B|Cài sẵn CAPT x64, không cần USB máy in. Bỏ qua nếu Windows đã có gói này.
 canon:3000|Canon LBP3000|CAPT
 canon:3300|Canon LBP3300|CAPT
 canon:6030|Canon LBP6030 / 6030B / 6030w|UFR II LT

@@ -108,15 +108,52 @@ function Complete-CaptQueue($pattern){
         Add-Printer -Name $name -DriverName $name -PortName $port
     }
 }
+function Find-PublishedInf($length,$sha){
+    foreach($infFile in Get-ChildItem -LiteralPath "$env:windir\INF" -Filter 'oem*.inf' -File){
+        if($infFile.Length -eq $length -and (Digest $infFile.FullName) -eq $sha){return $infFile.Name}
+    }
+}
+function Read-CanonInf($source,$model){
+    if(![IO.File]::Exists($source) -or [IO.Path]::GetExtension($source) -ne '.inf'){throw 'Không đọc được tệp INF Canon đã chọn.'}
+    $inf=[IO.File]::ReadAllText($source)
+    if($inf -notmatch 'Canon' -or $inf -notmatch $model){throw "Tệp INF không ghi nhận model Canon $model."}
+}
+function Stage-CanonDriver($model){
+    $source=$opt.Inf
+    if($source){
+        Read-CanonInf $source $model
+        $length=(Get-Item -LiteralPath $source).Length
+        $sha=Digest $source
+    }else{
+        $length=2969
+        $sha='A24845B70C4F6671EE861413C5086A04399216F8DDA59AFC7FB402507A14DC97'
+    }
+    if($control.Cancel){Warn 'Đã dừng trước khi cài driver.';return}
+    $published=Find-PublishedInf $length $sha
+    if(!$published){
+        if(!$source){$source=Get-Capt2900}
+        if($control.Cancel){Warn 'Đã dừng trước khi cài driver.';return}
+        if((Digest $source) -ne $sha){throw 'Nội dung INF đã thay đổi. Đã dừng trước khi cài.'}
+        Exec 'pnputil.exe' ('/add-driver '+(QuotePath $source))
+        $published=Find-PublishedInf $length $sha
+        if(!$published){Warn "Chưa xác minh được driver Canon $model trong kho driver Windows.";return}
+        Log "Đã cài sẵn driver Canon $model vào Windows • $published"
+    }else{Log "Windows đã có sẵn driver Canon $model • $published. Không cần tải hoặc cài lại."}
+    Log 'Hoàn tất bước chuẩn bị driver. Không cần kết nối máy in.'
+}
 function Canon($model,[bool]$repair=$false){
     $pages=@{'2900'='0100278201';'3000'='0100274001';'3300'='0100276401';'6030'='0101058901';'6230'='0101059301';'3010'='0100367301';'241'='0100772902';'244'='0100772901';'251'='imageCLASS%20LBP251dw/model'}
     $url='https://vn.canon/en/support/'+$pages[$model]
     Log "Canon Việt Nam • $url"
+    if(!$repair -and ($model -eq '2900' -or $opt.Inf)){Stage-CanonDriver $model;return}
     Spool
     $match=if($model -eq '2900'){'(?i)LBP[\s-]*2900(?=287A|\D|$)'}else{"(?i)(Canon|LBP|MF).*$model"}
     $device=@(Get-CimInstance Win32_PnPEntity|Where-Object {"$($_.Name) $($_.HardwareID)" -match $match})
     $queues=@(Get-CanonQueue $match)
-    if(!$device.Count -and !$queues.Count){Log 'Chưa thấy thiết bị. Bật nguồn và cắm trực tiếp cáp USB. Có thể chuẩn bị driver trước.'}
+    if(!$device.Count -and !$queues.Count){
+        if($repair){Warn 'Để sửa kết nối, bật máy in và cắm USB. Để cài sẵn driver, chọn mục Máy in Canon.';return}
+        Warn "Để cài sẵn driver Canon $model, chọn INF đã giải nén từ trang Canon.";return
+    }
     $bad=@($device|Where-Object ConfigManagerErrorCode -ne 0)
     if((!$queues.Count -or $bad.Count) -and !$opt.Inf){
         $wu=Get-Service -Name wuauserv -ErrorAction Ignore
@@ -128,9 +165,7 @@ function Canon($model,[bool]$repair=$false){
     if($control.Cancel){Warn 'Đã dừng trước khi cài driver.';return}
     if((!$queues.Count -or $bad.Count) -and ($opt.Inf -or $model -eq '2900')){
         $source=if($opt.Inf){$opt.Inf}else{Get-Capt2900}
-        if(![IO.File]::Exists($source) -or [IO.Path]::GetExtension($source) -ne '.inf'){throw 'Không đọc được tệp INF Canon đã chọn.'}
-        $inf=[IO.File]::ReadAllText($source)
-        if($inf -notmatch 'Canon' -or $inf -notmatch $model){throw "Tệp INF không ghi nhận model Canon $model."}
+        Read-CanonInf $source $model
         if($control.Cancel){Warn 'Đã dừng trước khi cài driver.';return}
         Exec 'pnputil.exe' ('/add-driver '+(QuotePath $source)+' /install')
         Log 'Windows đã tiếp nhận gói driver. Đang kiểm tra hàng đợi in…'
