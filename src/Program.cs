@@ -15,10 +15,11 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.3")]
+[assembly: AssemblyVersion("1.0.0.4")]
 
 namespace HB {
 internal sealed class Job {
+    public Hashtable Target;
     public string Id,Name,Group,Desc,Defaults;
     public bool Selected,Disabled,Cache;
     public Job(string id,string title,string group,string desc="",string defaults=""){
@@ -76,6 +77,7 @@ partial class MainWindow:Window {
         if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
     }
     void InitData(){
+        pages["uninstall"]=new[]{"","Gỡ ứng dụng",""};
         string group=null;
         foreach(var row in Read("tasks.txt").Split(new[]{'\n','\r'},StringSplitOptions.RemoveEmptyEntries)){
             var f=row.Split('|');
@@ -175,7 +177,15 @@ partial class MainWindow:Window {
                     if(err!=null||window.messages.Count(m=>m.StartsWith("done|"))!=safe.Length)
                         throw new Exception(err+string.Join("\n",output));
                 }
-                if(args.Contains("--render")){window.Render("home");window.Snapshot();}
+                if(args.Contains("--inventory-test")){
+                    var inventory=window.Inventory(out var warning);
+                    if(inventory.Count==0)throw new Exception("Empty inventory "+warning);
+                    output.Add("Inventory "+inventory.Count+" · Store "+inventory.Cast<Hashtable>().Count(h=>Val(h,"Kind")=="Store")+" · "+warning);
+                    window.Render("uninstall");window.main.Children.Clear();window.footer.Children.Clear();
+                    window.UninstallView(inventory);
+                    window.UpdateLayout();
+                    if(args.Contains("--render-uninstall"))window.Snapshot();
+                }else if(args.Contains("--render")){window.Render("home");window.Snapshot();}
                 File.WriteAllLines(Exe+".test.txt",output);
                 return 0;
             }

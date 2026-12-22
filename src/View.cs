@@ -100,6 +100,7 @@ partial class MainWindow {
         for(int i=0;i<groupOrder.Length;i++){
             if(i==0)TitleRow("CÀI ĐẶT");if(i==6)TitleRow("WINDOWS");if(i==11)TitleRow("CÔNG CỤ");
             Nav(groupOrder[i],glyph[i],pages[groupOrder[i]][1]);
+            if(i==0)Nav("uninstall","\uE74D","Gỡ ứng dụng");
         }
         Nav("fix","\uE90F","Sửa lỗi");Nav("tools","\uE70F","Tiện ích & kiểm tra");
         if(Tech)Nav("cache","\uE7B8","Kho phần mềm");Nav("log","\uE81C","Nhật ký");
@@ -124,6 +125,7 @@ partial class MainWindow {
         main=Stack();main.Margin=M(24,0,24,16);
         view=Add(page,new ScrollViewer{Content=main,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});
         if(p=="log"){LogView();return;}
+        if(p=="uninstall"){UninstallView();return;}
         if(p=="home")Home();
         else if(p=="tools")Tools();
         else Details(p);
@@ -233,6 +235,7 @@ partial class MainWindow {
         string desc=p=="cache"?"Tải trước hoặc cập nhật bộ cài đã chọn. Kho hiện tại  ·  "+Path.Combine(Root,"Packages"):pages[p][2];
         var note=Add(main,Box(Txt(desc,13,ink),pale,9,12));note.Margin=M(0,0,0,9);
         var js=jobs.Where(j=>p=="cache"?j.Download:j.Group==p).ToArray();
+        if(p=="office")Add(main,Btn("Gỡ Office cũ trước khi cài",()=>{appFilter="Office";Render("uninstall");},"soft")).Margin=M(0,0,0,9);
         if(p=="office"||p=="cache"){
             var config=Add(main,new WrapPanel{Margin=M(0,0,0,8)});
             Add(config,Txt("Office   ",14,ink,true));

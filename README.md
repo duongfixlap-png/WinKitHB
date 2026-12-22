@@ -36,6 +36,15 @@ Cả hai bản tự kiểm tra GitHub Releases khi mở. Nếu có bản mới, 
 
 Ứng dụng không nhúng thông tin đăng nhập GitHub. Máy khách chỉ yêu cầu thông tin bản phát hành và tệp đã ký tương ứng. Các trình cài ứng dụng và công cụ Windows kết nối tới nguồn riêng của chúng.
 
+## Gỡ ứng dụng trên hai phiên bản
+
+Mở **Gỡ ứng dụng** ở thanh bên. WinKit đọc danh sách phần mềm Windows đã đăng ký và gói Store của người dùng hiện tại. Tìm theo tên hoặc nhà phát hành, sắp xếp theo tên, dung lượng ước tính hoặc ngày cài nếu có. **Chọn ứng dụng cài sẵn** đánh dấu các gói thuộc danh sách trong Dọn dẹp. Kiểm tra cả những mục đã chọn nằm ngoài bộ lọc trước khi xác nhận.
+
+- MSI, gói Store có thể gỡ và EXE có lệnh gỡ im lặng hỗ trợ tự động. Các trình gỡ khác có thể hỏi thêm. Mở WinKit bằng quyền thường cho EXE cá nhân. Dùng **Mở cài đặt Windows** nếu bộ gỡ không hỗ trợ.
+- Khi có quyền quản trị, WinKit chọn sẵn tạo điểm khôi phục. Nếu Windows từ chối tạo điểm mới, cả lượt gỡ dừng lại. Điểm khôi phục không thay thế bản sao dữ liệu cá nhân.
+- Sau khi gỡ phần mềm desktop, bấm **Quét tệp sót** trong cùng phiên. Chỉ xem xét tệp .log, .tmp, .cache trong thư mục AppData trùng tên ứng dụng và khóa HKCU theo nhà phát hành và tên ứng dụng không có khóa con. Danh sách ban đầu không chọn mục nào. Chỉ xóa mục đã kiểm tra vì thao tác này là vĩnh viễn.
+- Trước khi cài Office, đóng các tài liệu và chọn **Gỡ Office cũ trước khi cài**. Chọn riêng bản MSI trong danh sách. **Gỡ bộ Office cũ** dùng Microsoft ODT để gỡ toàn bộ Click-to-Run, kể cả Project và Visio. Khi hoàn tất, bấm **Cài Office** để chọn bản mới. Setup 1 chạm không tự chạy quy trình gỡ này.
+
 ## Phát triển và phát hành
 
 Máy dựng cần Windows x64, Windows PowerShell 5.1, PowerShell 7 và .NET SDK 8 hoặc mới hơn. Chạy trong thư mục mã nguồn.
@@ -43,6 +52,9 @@ Máy dựng cần Windows x64, Windows PowerShell 5.1, PowerShell 7 và .NET SDK
 ```powershell
 .\build.ps1
 powershell.exe -NoProfile -File .\tests\Plans.ps1
+powershell.exe -NoProfile -File .\tests\Setup.ps1
+powershell.exe -NoProfile -File .\tests\Uninstall.ps1
+powershell.exe -NoProfile -File .\tests\Remnants.ps1
 powershell.exe -NoProfile -File .\tests\Smoke.ps1
 ```
 

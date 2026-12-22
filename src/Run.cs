@@ -59,7 +59,12 @@ partial class MainWindow {
         if(busy || which.Length==0)return;
         bool install=mode=="install";
         bool readOnly=which.All(j=>new[]{"scan","rescan","info","disk","battery","connect","license","pending","fontcheck","startup","checksecurity","trim"}.Contains(j.Id));
-        if(install&&!Admin&&!readOnly){
+        bool personal=which.All(j=>j.Target!=null&&(bool)j.Target["User"]);
+        if(install&&!Admin&&!readOnly&&!personal){
+            if(Page=="uninstall"){
+                if(Ask("Gỡ phần mềm toàn máy và tạo điểm khôi phục cần quyền quản trị. Mở lại WinKit và chọn lại ứng dụng sau khi nâng quyền?"))Elevate(true);
+                return;
+            }
             if(Ask("Windows cần quyền quản trị. Mở lại WinKit, kiểm tra lựa chọn và bấm chạy lần nữa. Nếu đã chọn tệp ngoài hoặc máy in, hãy chọn lại sau khi nâng quyền."))Elevate(true);
             return;
         }
@@ -71,6 +76,9 @@ partial class MainWindow {
         if(new[]{"share","lan","map"}.Any(Has)&&!((string)opts["Share"]).StartsWith(@"\\")){Alert(@"Điền đường dẫn \\máy-chủ\tên-chia-sẻ đáng tin cậy.");return;}
         if(install&&Has("office")&&string.IsNullOrEmpty((string)opts["Iso"])&&((string)opts["Year"]=="2016"&&(string)opts["Edition"]=="Volume")){Alert("Office 2016 Volume cần ISO. Với bộ Retail hãy chọn Retail.");return;}
         string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
+        if(Has("officePurge"))notice+="\nGỡ toàn bộ Office Click-to-Run, kể cả Project, Visio và mọi ngôn ngữ. Lưu tài liệu và đóng ứng dụng Office trước. Bộ MSI cũ cần gỡ riêng.";
+        if(which.Any(j=>j.Target!=null))notice+="\nCó thể mất dữ liệu và cài đặt của ứng dụng. Đóng chương trình trước khi gỡ. Một số trình gỡ sẽ hỏi thêm.";
+        if(Has("removePoint"))notice+="\nNếu không tạo được điểm khôi phục mới, WinKit sẽ dừng trước khi gỡ.";
         if(Has("setupUac"))notice+="\nTắt UAC cho toàn máy sau khi khởi động lại. Ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Chỉ xác nhận khi chủ máy đồng ý. Giữ nguyên BitLocker.";
         if(Has("queue"))notice+="\nHủy toàn bộ lệnh chờ của "+opts["Printer"]+".";
         if(Has("wuoff"))notice+="\nTắt cập nhật tự động làm tăng nguy cơ bỏ sót bản vá.";
@@ -83,7 +91,7 @@ partial class MainWindow {
         var dialog=new Window{Title="Xác nhận • "+which.Length+" tác vụ",Owner=this,Width=600,Height=Math.Min(610,SystemParameters.WorkArea.Height-35),Background=B(wash),WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var body=new DockPanel{Margin=new Thickness(20)};dialog.Content=body;
         var buttons=Add(body,Stack(true),Dock.Bottom);buttons.Margin=M(0,12);
-        Add(buttons,Btn(Has("setupUac")?"Chạy và tắt UAC":install?"Xác nhận chạy":"Tải về kho",()=>dialog.DialogResult=true,"primary"));
+        Add(buttons,Btn(Has("setupUac")?"Chạy và tắt UAC":which.Any(j=>j.Group=="uninstall")?"Xác nhận gỡ":install?"Xác nhận chạy":"Tải về kho",()=>dialog.DialogResult=true,"primary"));
         Add(buttons,Btn("Quay lại",()=>dialog.Close()));
         Add(buttons,Btn("Chạy thử không thay đổi",()=>{mode="preview";dialog.DialogResult=true;},"link"));
         Add(body,Box(Txt(notice,14,ink),pale,9,12),Dock.Top).Margin=M(0,0,0,12);
@@ -101,6 +109,11 @@ partial class MainWindow {
         running=which;finished=0;statuses.Clear();taskName="Chuẩn bị";lastMode=mode;allowRestart=restart;
         control=Control();messages.ClearQueue();
         var req=Request(which,mode);
+        if(which.Any(j=>j.Group=="uninstall")){
+            var targets=new Hashtable();
+            foreach(var j in which)if(j.Target!=null)targets.Add(j.Id,j.Target);
+            req["Targets"]=targets;req["Admin"]=Admin;req["Removed"]=removedApps;
+        }
         req["ConfirmedSetup"]=confirmedSetup;
         busy=true;Render("log");
         Note("── "+DateTime.Now.ToString("dd/MM/yyyy")+" · "+(mode=="preview"?"CHẠY THỬ":mode=="install"?"THỰC HIỆN":"TẢI KHO")+" · "+running.Length+" tác vụ ──");
@@ -163,7 +176,10 @@ partial class MainWindow {
         if(busy)Add(footer,Btn("Dừng sau bước này",()=>{control["Cancel"]=true;Note("Đang chờ dừng an toàn…");},"primary"),Dock.Right);
         else{
             Add(footer,Btn("Trang chính",()=>Render("home"),"primary"),Dock.Right);
-            var retry=running.Where(j=>j.Id!="setupUac"&&(!statuses.ContainsKey(j.Id)||statuses[j.Id]!="done")).ToArray();
+            if(removedApps.Count>0)Add(footer,Btn("Quét tệp sót",ReviewRemnants,"soft"),Dock.Right);
+            if(running.Any(j=>j.Id=="officePurge")&&lastMode=="install"&&statuses.TryGetValue("officePurge",out var result)&&result=="done")
+                Add(footer,Btn("Cài Office",()=>Render("office"),"soft"),Dock.Right);
+            var retry=running.Where(j=>j.Group!="uninstall"&&j.Id!="setupUac"&&(!statuses.ContainsKey(j.Id)||statuses[j.Id]!="done")).ToArray();
             if(retry.Length>0)Add(footer,Btn("Thử lại mục lỗi",()=>{if(lastMode=="preview")Start(retry,"preview",false);else Confirm(retry,lastMode);}),Dock.Right);
             if(previous!="home")Add(footer,Btn("Quay lại",()=>Render(previous)),Dock.Right);
         }

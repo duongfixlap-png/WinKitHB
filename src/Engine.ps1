@@ -14,6 +14,7 @@ function Log([string]$line){if($line.Trim()){$events.Enqueue("log|$line")}}
 function Warn([string]$line){$script:warning=$true;Log "Lưu ý • $line"}
 function RestartNeeded {$control.Restart=$true;Log 'Windows yêu cầu khởi động lại.'}
 #modules
+if($mode -eq 'inventory'){Read-Inventory;return}
 if(!$tech -and $mode -notin 'install','preview'){throw 'Bản máy khách không có kho.'}
 if($mode -notin 'install','preview','cache','refresh'){throw 'Chế độ không hợp lệ.'}
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
@@ -29,6 +30,12 @@ try{
                 if($key -match '^app:(.+)$' -and !$packages[$Matches[1]]){throw 'Thiếu thông tin bộ cài.'}
                 if($key -match '^reg:(.+)$' -and !$tweaks.($Matches[1])){throw 'Thiếu dữ liệu tinh chỉnh.'}
                 Log "Kiểm tra kế hoạch • $key"
+            }elseif($mode -eq 'install' -and $key -eq 'removePoint'){
+                New-RemovalCheckpoint
+            }elseif($mode -eq 'install' -and $key -eq 'officePurge'){
+                Remove-OfficeSuite
+            }elseif($mode -eq 'install' -and $key -match '^uninstall:'){
+                Remove-SelectedApp $req.Targets[$key]
             }elseif($key -eq 'client'){
                 if(!$tech){throw 'Không có chế độ bàn giao.'}
                 $dest=Join-Path $env:LOCALAPPDATA 'Programs\MayTinhCuongHB'
@@ -51,7 +58,7 @@ try{
                 LocalSetup $key |ForEach-Object {if($_){Log "$_"}}
             }
             if($script:warning){$events.Enqueue("warn|$key")}else{$events.Enqueue("done|$key")}
-        }catch{Log "$($_.Exception.Message) • dòng $($_.InvocationInfo.ScriptLineNumber)";$events.Enqueue("fail|$key")}
+        }catch{Log "$($_.Exception.Message) • dòng $($_.InvocationInfo.ScriptLineNumber)";$events.Enqueue("fail|$key");if($key -eq 'removePoint'){break}}
     }
 }finally{
     try{[IO.Directory]::Delete($work,$true)}catch{Log "Chưa dọn xong tệp tạm • $work"}
