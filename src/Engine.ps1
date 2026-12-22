@@ -37,24 +37,38 @@ try{
             }elseif($mode -eq 'install' -and $key -match '^uninstall:'){
                 Remove-SelectedApp $req.Targets[$key]
             }elseif($key -eq 'client'){
-                if(!$tech){throw 'Không có chế độ bàn giao.'}
+                if(!$tech -or $mode -ne 'install' -or !$req.Client.Length){throw 'Thiếu gói bàn giao hoặc sai chế độ.'}
                 $dest=Join-Path $env:LOCALAPPDATA 'Programs\MayTinhCuongHB'
                 [void][IO.Directory]::CreateDirectory($dest)
                 $app=Join-Path $dest 'HoTroHB.exe'
                 $newClient=Join-Path $dest ("HB-"+[guid]::NewGuid().ToString('N')+".new")
                 try{
                     [IO.File]::WriteAllBytes($newClient,$req.Client)
+                    $identity=[Reflection.AssemblyName]::GetAssemblyName($newClient)
+                    if($identity.Name -ne 'HoTroHB'){throw 'Sai loại gói máy khách.'}
+                    $expected=Digest $newClient
                     if([IO.File]::Exists($app)){
-                        $oldVersion=[Reflection.AssemblyName]::GetAssemblyName($app).Version
-                        if($oldVersion -gt [Reflection.AssemblyName]::GetAssemblyName($newClient).Version){
-                            Log "Giữ bản máy khách mới hơn • $oldVersion"
+                        $existing=[Reflection.AssemblyName]::GetAssemblyName($app)
+                        if($existing.Name -ne 'HoTroHB'){throw "Tệp trùng tên, cần kiểm tra • $app"}
+                        if($existing.Version -gt $identity.Version){
+                            $expected=Digest $app
+                            Log "Giữ bản máy khách mới hơn • $($existing.Version)"
+                        }elseif((Digest $app) -eq $expected){
+                            Log 'Bản máy khách đã có sẵn. Kiểm tra lại lối tắt.'
                         }else{[IO.File]::Replace($newClient,$app,"$newClient.backup");[IO.File]::Delete("$newClient.backup")}
                     }else{[IO.File]::Move($newClient,$app)}
                 }finally{if([IO.File]::Exists($newClient)){[IO.File]::Delete($newClient)}}
-                Shortcut 'Hỗ trợ - Máy Tính Cường HB' $app
-                Log "Đã tạo lối tắt đến $app"
+                if((Digest $app) -ne $expected){throw 'Không xác minh được file máy khách sau khi chép.'}
+                Log "Đã xác minh bản máy khách • $app"
+                $desktop=[Environment]::GetFolderPath('DesktopDirectory')
+                if(!$desktop){throw 'Không tìm thấy thư mục Desktop của tài khoản hiện tại.'}
+                $label='Hỗ trợ - Máy Tính Cường HB'
+                Shortcut $label $app 'DesktopDirectory'
+                $linkPath=Join-Path $desktop "$label.lnk"
+                if(![IO.File]::Exists($linkPath)){throw "Kiểm tra lại lối tắt • $linkPath"}
+                Log "Đã xác minh lối tắt • $linkPath"
             }else{
-                if($mode -in 'cache','refresh' -and $key -notmatch '^(app:|office$|unicode$|dx$)'){throw 'Không phải bộ cài.'}
+                if($mode -in 'cache','refresh' -and $key -notmatch '^(app:|office$|unicode$|fontfull$|dx$)'){throw 'Không phải bộ cài.'}
                 LocalSetup $key |ForEach-Object {if($_){Log "$_"}}
             }
             if($script:warning){$events.Enqueue("warn|$key")}else{$events.Enqueue("done|$key")}

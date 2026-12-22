@@ -1,4 +1,5 @@
-﻿#drivers|Driver thiết bị|Kiểm tra phần cứng, cập nhật trực tiếp qua Windows Update. Không lưu driver trên USB.
+﻿#drivers|Driver và cập nhật|Quét nhiều lượt. Bỏ qua BIOS, nâng cấp Windows, bản xem trước và bản vá tùy chọn.
+winpatch|Cài bản vá Windows và .NET|Quét lại sau từng lượt. Có thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.|BOKG
 scan|Quét thiết bị thiếu driver|Ghi mã lỗi và mã phần cứng vào kết quả.|BOKG
 wu|Cài driver được Windows Update đề xuất|Chỉ nhận driver được phân phối tự động, loại trừ firmware và BIOS.|BOKG
 optional|Thêm driver tùy chọn|Chỉ dùng khi cần. Có thể thay driver hiện tại.
@@ -33,6 +34,7 @@ onenote|Thêm OneNote|Tùy phiên bản Office.
 shortcuts|Tạo lối tắt trên Desktop|Word, Excel và PowerPoint đã có trên máy.|OK
 officecfg|Tùy chỉnh Word|Đơn vị cm và tự lưu khôi phục sau 5 phút. Đóng Word trước khi áp dụng.
 #fonts|Font chữ|Kiểm tra font trước khi cài. Chỉ sử dụng font có quyền triển khai.
+fontfull|Bộ font đầy đủ HB · 849 tệp|Ưu tiên Bo_Font_Full trên USB, thiếu thì tải từ GitHub. Giữ font Windows đã có.|BOKG
 fontcheck|Kiểm tra font tiếng Việt|Thống kê Unicode phổ biến, VNI và TCVN3 hiện có.|BOKG
 unicode|Unicode · Noto Sans|Font tiếng Việt từ Google Fonts, giấy phép OFL.
 vni|Bộ VNI|Dùng thư mục Fonts\VNI trên USB hoặc chọn nguồn.
@@ -57,7 +59,10 @@ reg:ShowExt|Hiện đuôi tệp|Mở rộng tên tệp trong Explorer.|BOKG
 reg:HiddenFiles|Hiện tệp ẩn|Giữ nguyên bảo vệ tệp hệ thống.
 reg:TaskbarAlignment|Căn trái thanh tác vụ|Windows 11.|BOKG
 reg:TaskView|Ẩn Task View|Ẩn nút trên thanh tác vụ.|BOKG
-reg:TaskbarSearch|Ẩn ô tìm kiếm|Vẫn có thể tìm kiếm bằng Win + S.
+searchIcon|Thu gọn tìm kiếm thành kính lúp|Chỉ hiện biểu tượng trên thanh tác vụ.|BOKG
+reg:TaskbarSearch|Ẩn hẳn tìm kiếm|Vẫn có thể tìm kiếm bằng Win + S.
+quietApps|Tắt thông báo ứng dụng và gợi ý Windows|Tắt thông báo bật lên, mẹo và đề xuất sau cập nhật. Có thể bỏ lỡ thông báo quan trọng.|BOKG
+cleanPins|Bỏ ghim ứng dụng ít dùng|Bỏ ghim Store, Xbox, Teams, Copilot, Clipchamp và Outlook mới khi Windows cho phép. Không gỡ ứng dụng.|BOKG
 widgets|Ẩn Widgets, Chat và tin tức|Theo phiên bản Windows.|BOKG
 recent|Tắt gợi ý tệp gần đây|Không xóa tệp của khách.
 classic|Menu chuột phải cổ điển|Tùy bản Windows 11.

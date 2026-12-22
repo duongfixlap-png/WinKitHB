@@ -22,6 +22,11 @@ try{
     }
     [IO.File]::WriteAllText("$folder\version.txt",$version,[Text.Encoding]::ASCII)
     $files=@('WinKitHB.exe','HoTroHB.exe','WinKitHB.hbupdate','HoTroHB.hbupdate','version.txt','LICENSE-WinUtil.txt','OFL.txt')|ForEach-Object {Join-Path $folder $_}
+    if($version -eq '1.0.0.10'){
+        $zip=Join-Path $folder 'Bo_Font_Full.zip'
+        if((Get-FileHash -LiteralPath $zip).Hash -ne '7ae8418ffac08476e8a409efe103fb4873092e2007d23c713a053b1e788f4a94'){throw 'Thiếu bộ font HB đã xác minh.'}
+        $files+=$zip
+    }
     $files|ForEach-Object { "$( (Get-FileHash $_).Hash.ToLowerInvariant() )  $([IO.Path]::GetFileName($_))" }|Set-Content "$folder\SHA256SUMS.txt" -Encoding ascii
     if($Publish){
         $tag='v'+$version

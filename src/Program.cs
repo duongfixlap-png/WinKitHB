@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.9")]
+[assembly: AssemblyVersion("1.0.0.10")]
 
 namespace HB {
 internal sealed class Job {
@@ -25,7 +25,7 @@ internal sealed class Job {
     public Job(string id,string title,string group,string desc="",string defaults=""){
         Id=id;Name=title;Group=group;Desc=desc;Defaults=defaults;
     }
-    public bool Download => Id.StartsWith("app:") || new[]{"office","dx","unicode"}.Contains(Id);
+    public bool Download => Id.StartsWith("app:") || new[]{"office","dx","unicode","fontfull"}.Contains(Id);
 }
 internal class Package { public string key{get;set;} public string name{get;set;} public string version{get;set;} public string type{get;set;} }
 internal class Plan {
@@ -122,18 +122,23 @@ partial class MainWindow:Window {
         foreach(var j in jobs){j.Selected=p.Pick.Contains(j.Id);j.Disabled=p.Off.Contains(j.Id);}
         opts["Year"]=p.Year;opts["Language"]=p.Language;opts["Arch"]=p.Arch;opts["Edition"]=p.Edition;opts["AutoKey"]=p.AutoKey;leave=p.Leave;Profile=4;
     }
+    bool CanDeliver(string page)=>Tech&&new[]{"home","apps","office","drivers","canon","fonts","runtime","features"}.Contains(page);
     Job[] JobsFor(string page){
         if(page=="log")return new Job[0];
         var js=jobs.Where(j=>page=="cache"?j.Cache&&j.Download:j.Selected&&(page=="home"?groupOrder.Contains(j.Group):j.Group==page)).ToList();
-        if(page=="home"&&Tech&&js.Any(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id))){
-            js.RemoveAll(j=>j.Id=="uacsettings");
+        if(CanDeliver(page)&&js.Any(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id))){
             if(leave)js.Add(client);
-            js.Add(new Job("setupUac","Tắt UAC sau khi khởi động lại","setup"));
+            if(page=="home"){
+                if(!js.Any(j=>j.Id=="fontfull"))js.Add(jobs.Single(j=>j.Id=="fontfull"));
+                js.RemoveAll(j=>j.Id=="uacsettings");
+                js.Add(new Job("setupUac","Tắt UAC sau khi khởi động lại","setup"));
+            }
         }
-        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="startupTrim"?97:j.Id=="startup"?98:j.Id=="rescan"?99:j.Id=="client"?100:j.Id=="setupUac"?101:0).ToArray();
+        return js.Where(j=>!new[]{"access","outlook","onenote"}.Contains(j.Id)).OrderBy(j=>j.Id=="restore"?-1:j.Id=="winpatch"?91:j.Id=="pending"?94:j.Id=="fontcheck"?95:j.Id=="cleanPins"?96:j.Id=="startupTrim"?97:j.Id=="startup"?98:j.Id=="rescan"?99:j.Id=="client"?100:j.Id=="setupUac"?101:0).ToArray();
     }
     Hashtable Request(Job[] js,string mode){
         var o=(Hashtable)opts.Clone();
+        if(js.Any(j=>j.Id=="fontfull"))o["FontManifest"]=Read("fonts-hb.json");
         o["Disable"]=js.Where(j=>j.Disabled).Select(j=>j.Id).ToArray();
         o["Extras"]=jobs.Where(j=>j.Selected && new[]{"outlook","access","onenote"}.Contains(j.Id)).Select(j=>j.Id).ToArray();
         return new Hashtable(StringComparer.OrdinalIgnoreCase){{"Tech",Tech},{"Options",o},{"Mode",mode},{"Root",Root},{"Packages",Read("catalog.json")},{"Tweaks",Read("tweaks.json")},{"Tasks",js.Select(j=>j.Id).ToArray()},{"Client",Tech&&js.Contains(client)?Bytes("client"):new byte[0]}};
@@ -164,9 +169,22 @@ partial class MainWindow:Window {
                 }
                 var setup=window.JobsFor("home");
                 if(Tech){
+                    var printer=window.jobs.First(j=>j.Id=="canon:2900");
+                    window.running=setup;
+                    foreach(var j in setup)window.statuses[j.Id]="done";
+                    window.statuses["office"]="fail";
+                    var remaining=window.RemainingJobs();
+                    if(!remaining.Contains("office")||!remaining.Contains("winpatch")||remaining.Contains("client")||remaining.Contains("setupUac")||remaining.Contains("fontfull"))throw new Exception("Sai danh sách tiếp tục");
+                    window.running=new Job[0];window.statuses.Clear();
+                    printer.Selected=true;
+                    if(!window.JobsFor("canon").SequenceEqual(new[]{printer,window.client}))throw new Exception("Thiếu bản khách khi cài Canon");
+                    window.leave=false;
+                    if(window.JobsFor("canon").Contains(window.client))throw new Exception("Chưa bỏ bàn giao");
+                    window.leave=true;
                     for(int profile=0;profile<4;profile++){
                         window.Preset(profile);
                         var plan=window.JobsFor("home");
+                        if(new[]{"winpatch","fontfull","searchIcon","quietApps","cleanPins","client"}.Any(id=>plan.Count(j=>j.Id==id)!=1))throw new Exception("Thiếu bước Setup");
                         int trim=Array.FindIndex(plan,j=>j.Id=="startupTrim");
                         if(trim<0||plan.Skip(trim).Any(j=>j.Download)||!plan.Any(j=>j.Id=="app:lamquangminh.EVKey"))throw new Exception("Sai thứ tự khởi động");
                     }

@@ -20,7 +20,7 @@ partial class MainWindow {
     string LogText=>string.Join(Environment.NewLine,lines);
     void Elevate(bool keep){
         if(Admin)return;
-        var launch=new ProcessStartInfo(Exe,"--reopen "+Page){UseShellExecute=true,Verb="runas",WorkingDirectory=Root};
+        var launch=new ProcessStartInfo(Exe,"--reopen "+Page+(Tech&&autoRestart?" --restartSelected":"")){UseShellExecute=true,Verb="runas",WorkingDirectory=Root};
         Directory.CreateDirectory(Local);
         WriteFile(Handoff,Json.Serialize(Current()));
         Process.Start(launch);Close();
@@ -30,8 +30,10 @@ partial class MainWindow {
         if(args.Length>=3&&args[1]=="--reopen"&&File.Exists(Handoff)){
             var p=Json.Deserialize<Plan>(File.ReadAllText(Handoff));File.Delete(Handoff);
             Apply(p);
+            autoRestart=Tech&&args.Contains("--restartSelected");
             Render((pages.ContainsKey(args[2])||Tech&&args[2]=="cache")?args[2]:"home");
         }
+        if(Tech&&args.Length==3&&args[1]=="--resume"){ResumeSetup(args[2]);return;}
         if(Tech&&args.Contains("--recheck")){
             var stateFile=Path.Combine(Local,"before-reboot.txt");
             if(File.Exists(stateFile)){
@@ -61,7 +63,7 @@ partial class MainWindow {
         bool install=mode=="install";
         bool readOnly=which.All(j=>new[]{"scan","rescan","info","disk","battery","connect","license","pending","fontcheck","startup","checksecurity","trim"}.Contains(j.Id));
         bool personal=which.All(j=>j.Target!=null&&(bool)j.Target["User"]);
-        if(install&&!Admin&&!readOnly&&!personal){
+        if(install&&!Admin&&!readOnly&&!personal&&!which.All(j=>j==client)){
             if(Page=="uninstall"){
                 if(Ask("Gỡ phần mềm toàn máy và tạo điểm khôi phục cần quyền quản trị. Mở lại WinKit và chọn lại ứng dụng sau khi nâng quyền?"))Elevate(true);
                 return;
@@ -77,6 +79,9 @@ partial class MainWindow {
         if(new[]{"share","lan","map"}.Any(Has)&&!((string)opts["Share"]).StartsWith(@"\\")){Alert(@"Điền đường dẫn \\máy-chủ\tên-chia-sẻ đáng tin cậy.");return;}
         if(install&&Has("office")&&string.IsNullOrEmpty((string)opts["Iso"])&&((string)opts["Year"]=="2016"&&(string)opts["Edition"]=="Volume")){Alert("Office 2016 Volume cần ISO. Với bộ Retail hãy chọn Retail.");return;}
         string notice=install?"Các thay đổi sau áp dụng trực tiếp trên máy này.":"Chỉ tải bộ cài vào kho. Không cài trên máy.";
+        if(Has("winpatch"))notice+="\nCài bản vá Windows và .NET. Có thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.";
+        if(Tech&&install&&(Page=="home"||Page=="drivers"))notice+="\nGiữ USB để WinKit chạy tiếp sau khi khởi động lại và đăng nhập, tối đa 3 lần.";
+        if(Has("client"))notice+="\nĐể lại HoTroHB.exe và lối tắt trên Desktop của "+Environment.UserName+".";
         if(Has("officePurge"))notice+="\nGỡ toàn bộ Office Click-to-Run, kể cả Project, Visio và mọi ngôn ngữ. Lưu tài liệu và đóng ứng dụng Office trước. Bộ MSI cũ cần gỡ riêng.";
         if(install&&Has("office"))notice+="\nXác nhận chạy đồng nghĩa với đồng ý điều khoản cấp phép Microsoft Office để cài tự động. Lưu tài liệu và đóng Office trước.";
         if(which.Any(j=>j.Target!=null))notice+="\nCó thể mất dữ liệu và cài đặt của ứng dụng. Đóng chương trình trước khi gỡ. Một số trình gỡ sẽ hỏi thêm.";
@@ -98,7 +103,7 @@ partial class MainWindow {
         Add(buttons,Btn(Has("setupUac")?"Chạy và tắt UAC":which.Any(j=>j.Group=="uninstall")?"Xác nhận gỡ":install?"Xác nhận chạy":"Tải về kho",()=>dialog.DialogResult=true,"primary"));
         Add(buttons,Btn("Quay lại",()=>dialog.Close()));
         Add(buttons,Btn("Chạy thử không thay đổi",()=>{mode="preview";dialog.DialogResult=true;},"link"));
-        Add(body,Box(Txt(notice,14,ink),pale,9,12),Dock.Top).Margin=M(0,0,0,12);
+        Add(body,new ScrollViewer{Content=Box(Txt(notice,14,ink),pale,9,12),MaxHeight=dialog.Height*0.51,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},Dock.Top).Margin=M(0,0,0,12);
         Add(body,new TextBox{Text=Describe(which),IsReadOnly=true,Padding=new Thickness(12),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,TextWrapping=TextWrapping.Wrap,FontSize=14});
         if(dialog.ShowDialog()!=true)return;
         Start(which,mode,restart&&mode=="install",Tech&&Admin&&Page=="home"&&Has("setupUac")&&mode=="install");
@@ -108,7 +113,7 @@ partial class MainWindow {
         lines.Add(entry);
         if(Page=="log"&&logBox!=null){logBox.AppendText(entry+Environment.NewLine);logBox.ScrollToEnd();}
     }
-    void Start(Job[] which,string mode,bool restart,bool confirmedSetup=false){
+    void Start(Job[] which,string mode,bool restart,bool confirmedSetup=false,int pass=0){
         if(Page!="log")previous=Page;
         running=which;finished=0;statuses.Clear();taskName="Chuẩn bị";lastMode=mode;allowRestart=restart;
         control=Control();messages.ClearQueue();
@@ -119,6 +124,7 @@ partial class MainWindow {
             req["Targets"]=targets;req["Admin"]=Admin;req["Removed"]=removedApps;
         }
         req["ConfirmedSetup"]=confirmedSetup;
+        if(Tech&&Admin&&mode=="install"&&(confirmedSetup||pass>0||Page=="drivers"&&which.Any(j=>j.Id=="wu"||j.Id=="winpatch")))BeginResume(pass);
         busy=true;Render("log");
         Note("── "+DateTime.Now.ToString("dd/MM/yyyy")+" · "+(mode=="preview"?"CHẠY THỬ":mode=="install"?"THỰC HIỆN":"TẢI KHO")+" · "+running.Length+" tác vụ ──");
         var instance=control;
@@ -138,7 +144,7 @@ partial class MainWindow {
             var job=running.FirstOrDefault(j=>j.Id==value);
             if(job==null)continue;
             if(k=="start"){taskName=job.Name;Note("› "+taskName);}
-            else{statuses[value]=k;finished++;Note((k=="done"?"✓ ":k=="warn"?"△ Cần kiểm tra · ":"✕ Lỗi · ")+job.Name);}
+            else{statuses[value]=k;finished++;Note((k=="done"?"✓ ":k=="warn"?"△ Cần kiểm tra · ":"✕ Lỗi · ")+job.Name);SaveResume();}
         }
         if(progress!=null){progress.Text=finished+" / "+running.Length+"    "+taskName;bar.Value=finished;}
     }
@@ -151,7 +157,7 @@ partial class MainWindow {
         Note(taskName);
         if(restart)Note("Cần khởi động lại.");
         Render("log");
-        if(restart&&allowRestart&&!stopped&&string.IsNullOrEmpty(error))Countdown();
+        if(FinishResume(restart&&!stopped&&string.IsNullOrEmpty(error))&&allowRestart)Countdown();
     }
     void Countdown(){
         int seconds=60;
@@ -166,9 +172,6 @@ partial class MainWindow {
         if(!accepted){Note("Đã hủy khởi động lại.");return;}
         try{
             WriteFile(Path.Combine(Local,"before-reboot.txt"),LogText);
-            using(var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\RunOnce")){
-                key.SetValue("WinKitHB-Check","\""+Exe+"\" --recheck");
-            }
             Sys("shutdown.exe","/r /t 0");
         }catch(Exception e){Note(e.Message);}
     }

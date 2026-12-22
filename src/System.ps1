@@ -101,7 +101,8 @@ function LocalSetup($key){
         }
         '^remove:(.+)$'{Get-AppxPackage -Name $Matches[1]|Remove-AppxPackage;break}
         '^scan$'{Scan;break}
-        '^wu$'{InstallDrivers '' ($tasks -contains 'optional');break}
+        '^winpatch$'{Install-HBWindowsUpdates;break}
+        '^wu$'{if($tasks -contains 'winpatch'){Start-HBWindowsUpdate};InstallDrivers '' ($tasks -contains 'optional');break}
         '^optional$'{if($tasks -notcontains 'wu'){InstallDrivers '' $true};break}
         '^rescan$'{
             if($script:driversAttempted -and !$control.Restart -and !$control.Cancel -and $tasks -contains 'wu'){
@@ -165,6 +166,15 @@ function LocalSetup($key){
         '^networkicon$'{SetValue $desk '{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}' 0;break}
         '^usericon$'{SetValue $desk '{59031a47-3f72-44a7-89c5-5595fe6b30ee}' 0;break}
         '^explorer$'{SetValue $advanced 'LaunchTo' 1;break}
+        '^searchIcon$'{
+            SetValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 1
+            SetValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings' 'IsDynamicSearchBoxEnabled' 0
+            Log 'Đã đặt tìm kiếm dạng biểu tượng. Đăng nhập lại nếu chưa thấy thay đổi.'
+            break
+        }
+        '^cleanPins$'{Optimize-HBPins;break}
+        '^quietApps$'{Set-HBNotifications;break}
+        '^fontfull$'{Install-HBFonts;break}
         '^recent$'{SetValue $explorer 'ShowRecent' 0;SetValue $explorer 'ShowFrequent' 0;break}
         '^widgets$'{
             if($build -ge 22000){SetValue $advanced TaskbarDa 0;SetValue $advanced TaskbarMn 0}

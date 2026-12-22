@@ -144,8 +144,8 @@ partial class MainWindow {
         run.IsEnabled=tasks.Length>0;
         if(Page=="cache")Add(footer,Btn("Tải phần thiếu",()=>Confirm(JobsFor(Page),"cache")),Dock.Right);
         else Add(footer,Btn("Xem lại",()=>Review(JobsFor(Page))),Dock.Right);
+        if(CanDeliver(Page))Add(footer,Check("Để lại bản máy khách",leave,v=>{leave=v;Foot();}),Dock.Right);
         if(Page=="home"){
-            Add(footer,Check("Để lại bản máy khách",leave,v=>{leave=v;Foot();}),Dock.Right);
             Add(footer,Check("Tự khởi động lại",autoRestart,v=>autoRestart=v),Dock.Right);
         }else Add(footer,Btn("Trang chính",()=>Render("home"),"link"),Dock.Right);
         Add(footer,Txt("Đã chọn "+tasks.Length+" tác vụ",14,ink,true));
@@ -160,11 +160,12 @@ partial class MainWindow {
         Add(meta,Txt(pc,22,"White",true)).Margin=M(0,3,0,4);Add(meta,Txt(spec,13,"#ECF6FF"));
         var modes=Add(main,new WrapPanel{Margin=M(0,13,0,13)});
         if(Tech){
-            Add(main,Txt("Setup sẽ tắt UAC sau khi khởi động lại. Chỉ chạy khi chủ máy đồng ý. BitLocker giữ nguyên.",14,ink,true));
+            Add(main,Txt("Setup luôn cài bộ 849 tệp font HB. UAC tắt sau khi khởi động lại. Chỉ chạy khi chủ máy đồng ý. BitLocker giữ nguyên.",14,ink,true));
             for(int n=0;n<tabs.Length;n++){int k=n;Add(modes,Btn(tabs[k],()=>{Preset(k);Render("home");},Profile==k?"primary":"",13));}
         }
         Add(modes,Btn("Sửa lỗi",()=>Render("fix"),Tech?"soft":"primary",17));
         Add(modes,Btn("Tiện ích",()=>Render("tools")));
+        if(Tech)Add(modes,Btn("Chỉ cài bản khách",()=>Confirm(new[]{client},"install"),"soft"));
         var columns=Add(main,new UniformGrid{Columns=2});
         for(int col=0;col<2;col++){
             var list=Stack();var card=Add(columns,Box(list,white,12,0,true));card.Margin=col==0?M(0,0,8):M(8);
@@ -288,6 +289,10 @@ partial class MainWindow {
             var cb=Add(item,Check("",p=="cache"?j.Cache:j.Selected,v=>{
                 if(p=="cache"){j.Cache=v;Foot();return;}
                 j.Selected=v;Profile=4;
+                if(v&&(j.Id=="searchIcon"||j.Id=="reg:TaskbarSearch")){
+                    jobs.Single(o=>o.Id==(j.Id=="searchIcon"?"reg:TaskbarSearch":"searchIcon")).Selected=false;
+                    double y=view.VerticalOffset;Render(p);view.ScrollToVerticalOffset(y);return;
+                }
                 if(v&&(j.Id=="high"||j.Id=="balanced"||new[]{"wuon","wuoff","wumanual"}.Contains(j.Id))){
                     foreach(var other in js.Where(o=>o!=j&&(o.Id=="high"||o.Id=="balanced"||new[]{"wuon","wuoff","wumanual"}.Contains(o.Id))))other.Selected=false;
                     double y=view.VerticalOffset;Render(p);view.ScrollToVerticalOffset(y);

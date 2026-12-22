@@ -15,8 +15,14 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 2. Chọn cấu hình và rà lại từng nhóm. Với Office, chọn đúng năm, loại giấy phép, kiến trúc và ngôn ngữ. Bỏ chọn phần mềm không có quyền sử dụng. Chỉ cài công cụ điều khiển từ xa khi chủ máy đồng ý.
 3. Bấm **Xem lại**. Trong hộp xác nhận có **Chạy thử không thay đổi** để kiểm tra danh sách, không đánh giá được phần cứng hay khả năng tương thích thực tế.
 4. Bấm **Xác nhận chạy** để áp dụng. Chương trình tiếp tục sau lỗi độc lập, ghi vào **Nhật ký** và cho phép thử lại. **Dừng sau bước này** không ép đóng tiến trình cài đặt.
-5. Khi chọn **Để lại bản máy khách**, ứng dụng ghi HoTroHB.exe vào thư mục Programs\MayTinhCuongHB của LocalAppData, tạo lối tắt trên Desktop. Tên hiển thị **Máy Tính HB** chỉ áp dụng cho tài khoản cục bộ, giữ nguyên đường dẫn hồ sơ và tên máy.
+5. Khi chọn **Để lại bản máy khách**, WinKit chép HoTroHB.exe vào Programs\MayTinhCuongHB trong LocalAppData, kiểm tra tệp và đích lối tắt trên Desktop bằng Unicode. Có thể chọn khi chạy riêng từng nhóm cài đặt. Nếu thiếu biểu tượng, chọn **Chỉ cài bản khách** trên trang chính. Tên hiển thị **Máy Tính HB** chỉ áp dụng cho tài khoản cục bộ, giữ nguyên đường dẫn hồ sơ và tên máy.
 6. Kiểm tra lại kết quả và xuất báo cáo nếu cần. Báo cáo có thể chứa sê-ri và thông tin phần cứng. Không đăng lên kho mã nguồn.
+
+## Bộ font và giao diện
+
+Setup 1 chạm kiểm tra bộ 849 tệp theo danh mục SHA-256. WinKit tìm Bo_Font_Full cạnh EXE, ở gốc ổ đĩa hoặc thư mục cha. Nếu thiếu thì dùng kho Packages hoặc tải [bộ font HB](https://github.com/duongfixlap-png/WinKitHB/releases/download/v1.0.0.10/Bo_Font_Full.zip). Có 784 nội dung riêng biệt và 65 bản trùng. WinKit giữ tệp Windows cùng tên. Bộ font do cửa hàng cung cấp, giấy phép mã nguồn không áp dụng cho các font.
+
+Các cấu hình mặc định dùng biểu tượng kính lúp, ẩn Widgets, Task View, tắt thông báo bật lên và gợi ý. Có thể bỏ chọn trong Giao diện. WinKit chỉ bỏ ghim ứng dụng đã định danh khi Explorer cung cấp thao tác này. Không xóa toàn bộ thanh tác vụ.
 
 ## Kho và giới hạn
 
@@ -28,7 +34,8 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 - **Máy in Canon** cài sẵn driver LBP2900 / 2900B khi chưa kết nối máy in. WinKit kiểm tra INF đã có trong Windows trước khi tải CAPT 3.30 x64 từ [Canon Việt Nam](https://vn.canon/en/support/0100278201), xác minh gói trong thư mục tạm và kiểm tra lại INF sau khi thêm bằng PnPUtil. Với model khác, chọn INF chính hãng để cài trước. Không lưu driver vào kho USB. Thành công nghĩa là đã có driver trong Windows. Mục **Sửa lỗi** mới cần kết nối máy in để kiểm tra cổng và hàng đợi.
 - Từ 1.0.0.3, nút **Chạy và tắt UAC** trong Setup 1 chạm lưu cấu hình tắt UAC ở bước cuối trên máy ngoài miền. Cần quyền quản trị và sự đồng ý của chủ máy. Sau khi khởi động lại, ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Muốn giữ UAC, chạy riêng từng mục. Chạy thử, cập nhật, kiểm tra sau khởi động và bản khách đều không thay đổi UAC.
 - Mục bảo mật báo trạng thái BitLocker trên ổ Windows. Chủ máy quyết định việc giải mã trong Windows. Chính sách Windows Update không áp dụng trên Home và máy tham gia miền.
-- Tự khởi động lại mặc định tắt. Khi được bật, cuối phiên nếu cần sẽ đếm ngược 60 giây. Giữ USB đúng đường dẫn khi đăng nhập lại để quét lại thiết bị. Không tự đăng nhập, không lưu mật khẩu. Không khôi phục phiên cài đặt bị ngắt điện.
+- **Driver và cập nhật** quét bản vá Windows và .NET tối đa 6 lượt mỗi phiên. Có thể chuyển Windows Update và BITS từ Tắt sang Thủ công trên máy ngoài miền. Bỏ qua bản tùy chọn, bản xem trước và nâng cấp phiên bản. Windows Update vẫn có thể hiển thị các bản này.
+- Bản kỹ thuật viên lưu tiến độ Setup và cập nhật, tự mở lại sau khi khởi động lại và đăng nhập cùng tài khoản. Giữ USB đúng đường dẫn. Có thể cần chấp nhận quyền quản trị. Tối đa 3 lần chạy tiếp, mỗi lượt chờ có hạn 24 giờ. Không lưu mật khẩu. Bật **Tự khởi động lại** nếu muốn Windows tự khởi động lại sau đếm ngược 60 giây. Nếu bỏ chọn, kỹ thuật viên tự khởi động lại khi sẵn sàng.
 - Tác vụ thay đổi hệ thống cần kiểm thử trước trên máy dự phòng và sao lưu dữ liệu quan trọng. Phiên bản này chưa được kiểm chứng end-to-end trên mọi bản Windows, bản Office hoặc máy in thật.
 
 ## Cập nhật
@@ -64,6 +71,8 @@ powershell.exe -NoProfile -File .\tests\Plans.ps1
 powershell.exe -NoProfile -File .\tests\OfficeMedia.ps1
 powershell.exe -NoProfile -File .\tests\Setup.ps1
 powershell.exe -NoProfile -File .\tests\Startup.ps1
+powershell.exe -NoProfile -File .\tests\Updates.ps1
+powershell.exe -NoProfile -File .\tests\Delivery.ps1 -Online
 powershell.exe -NoProfile -File .\tests\Uninstall.ps1
 powershell.exe -NoProfile -File .\tests\Remnants.ps1
 powershell.exe -NoProfile -File .\tests\Canon.ps1 -Online

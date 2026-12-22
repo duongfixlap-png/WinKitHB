@@ -76,7 +76,7 @@ function GetPackage($p,[bool]$refresh=$false){
     }
     $obtained=$false
     $wg=Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
-    if($p.type -notin 'font','legacy' -and (Test-Path -LiteralPath $wg) -and $id -notin 'CocCoc.CocCoc','lamquangminh.EVKey'){
+        if($p.type -notin 'font','legacy' -and (Test-Path -LiteralPath $wg) -and $id -notin 'CocCoc.CocCoc','lamquangminh.EVKey','fontfull'){
         try{
             $stage=Join-Path $work ([guid]::NewGuid().ToString('N'))
             [void][IO.Directory]::CreateDirectory($stage)
@@ -168,10 +168,7 @@ function InstallPackageFile($id){
 }
 function Shortcut($label,$file,$where='Desktop'){
     $folder=[Environment]::GetFolderPath($where)
-    $link=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $folder "$label.lnk"))
-    $link.TargetPath=$file
-    $link.WorkingDirectory=[IO.Path]::GetDirectoryName($file)
-    $link.Save()
+    [HB.Shortcuts]::Save((Join-Path $folder "$label.lnk"),$file)
 }
 function TrustedSetup($file,$vendor){
     if(!(SignedBy $file $vendor)){throw "Không xác nhận được chữ ký số của $file"}
