@@ -19,15 +19,11 @@ try{
     }
     $selected|ConvertTo-Json -Depth 7|Set-Content obj\tweaks.json -Encoding utf8
     $pkgs=@(Get-Content assets\packages.json -Raw |ConvertFrom-Json)
-    $cc=$pkgs|Where-Object key -eq 'CocCoc.CocCoc'
-    $cc.url='https://files.coccoc.com/browser/x64/coccoc_standalone_vi.exe'
-    $cc.version='Standalone VI x64'
-    $cc.sha='C9514EA6A3DA086F4686C086D51F88CC32DEFD70A311294C53F90F1C27083505'
     $pkgs+=@{key='dx';type='legacy';name='DirectX';url='https://download.microsoft.com/download/8/4/a/84a35bf1-dafe-4ae8-82af-ad2ae20b6b14/directx_Jun2010_redist.exe';sha='053F76DCBB28802E23341B6A787E3B0791C0FA5C8D4D011B1044172DBF89C73B';version='June 2010'}
     $pkgs+=@{key='unicode';type='font';name='Noto Sans';url='https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf';sha='BFB7BB691513F12E734DC346C03A03F784912432D7E3FA8E56EFCF906FE86B3D';version='Noto Sans'}
     foreach($p in $pkgs){if($p.sha -notmatch '^[a-f0-9]{64}$' -or $p.url -notlike 'https://*'){throw "Bad manifest $($p.key)"}}
     $pkgs|ConvertTo-Json -Depth 5|Set-Content obj\catalog.json -Encoding utf8
-    $parts='Packages','Device','PrinterDrivers','System','Uninstall','Startup','StoreSetup','WindowsUpdates','Desktop'|ForEach-Object {Get-Content "src\$_.ps1" -Raw}
+    $parts='Packages','AppUpdates','Device','PrinterDrivers','System','Uninstall','Startup','StoreSetup','WindowsUpdates','Desktop'|ForEach-Object {Get-Content "src\$_.ps1" -Raw}
     (Get-Content src\Engine.ps1 -Raw).Replace('#modules',($parts -join [Environment]::NewLine))|Set-Content obj\engine.ps1 -Encoding utf8BOM
     & powershell.exe -NoProfile -NonInteractive -Command '$e=$null; $null=[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path obj\engine.ps1),[ref]$null,[ref]$e); if($e.Count){$e|ForEach-Object { Write-Host $_.Message $_.Extent.Text};exit 1}'
     if($LASTEXITCODE){throw 'PowerShell syntax error'}

@@ -16,7 +16,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.17")]
+[assembly: AssemblyVersion("1.0.0.18")]
 
 namespace HB {
 internal sealed class Job {
@@ -93,7 +93,7 @@ partial class MainWindow:Window {
             string use="";
             if(new[]{"Google.Chrome","VNGCorp.Zalo","lamquangminh.EVKey","RARLab.WinRAR","7zip.7zip","Foxit.FoxitReader","VideoLAN.VLC","Microsoft.VCRedist.2015+.x86","Microsoft.VCRedist.2015+.x64","Microsoft.EdgeWebView2Runtime","Microsoft.DotNet.DesktopRuntime.8"}.Contains(a.key))use="BOKG";
             if(new[]{"Zoom.Zoom","Microsoft.Teams","Google.GoogleDrive"}.Contains(a.key))use="OK";
-            var desc="Danh mục "+a.version+"  ·  "+a.key;
+            var desc="Bản tích hợp "+a.version+"  ·  "+a.key;
             if(a.key=="CocCoc.CocCoc"){desc="Bộ cài x64 tiếng Việt từ Cốc Cốc";use="BOKG";}
             if(a.key=="DucFabulous.UltraViewer"||a.key=="AnyDesk.AnyDesk")desc="Điều khiển từ xa · chỉ khi khách đồng ý";
             jobs.Insert(i++,new Job("app:"+a.key,a.name,rt?"runtime":"apps",desc,use));
@@ -141,6 +141,7 @@ partial class MainWindow:Window {
     }
     Hashtable Request(Job[] js,string mode){
         var o=(Hashtable)opts.Clone();
+        o["CatalogKey"]=Read("publisher.xml");
         if(js.Any(j=>j.Id=="fontfull"))o["FontManifest"]=Read("fonts-hb.json");
         o["Disable"]=js.Where(j=>j.Disabled).Select(j=>j.Id).ToArray();
         o["Extras"]=jobs.Where(j=>j.Selected && new[]{"outlook","access","onenote"}.Contains(j.Id)).Select(j=>j.Id).ToArray();

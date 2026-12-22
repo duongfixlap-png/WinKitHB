@@ -1,5 +1,5 @@
 ﻿#requires -Version 7.0
-param([switch]$Init)
+param([switch]$Init,[switch]$CatalogOnly)
 $ErrorActionPreference='Stop'
 $homeKey=Join-Path $env:LOCALAPPDATA 'WinKitHB-Publisher'
 $private=Join-Path $homeKey 'Release.dpapi'
@@ -18,6 +18,17 @@ try {
     $rsa.ImportPkcs8PrivateKey([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($private),$null,$scope),[ref]$read)
     if($rsa.ToXmlString($false) -cne [IO.File]::ReadAllText($pub).Trim()){throw 'Khóa ký không khớp mã nguồn.'}
     if($Init){return}
+    if($CatalogOnly){
+        $items=Get-Content "$PSScriptRoot\assets\packages.json" -Raw | ConvertFrom-Json
+        foreach($item in $items){
+            if($item.sha -notmatch '^[a-f0-9]{64}$' -or $item.url -notmatch '^https://' -or !$item.version){throw "Invalid package $($item.key)"}
+        }
+        $json=ConvertTo-Json -InputObject @($items) -Depth 5 -Compress
+        $payload=[Text.Encoding]::UTF8.GetBytes("WinKitHB-Catalog-1|"+$json)
+        $sig=$rsa.SignData($payload,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        [IO.File]::WriteAllText("$PSScriptRoot\assets\catalog.hbs",[Convert]::ToBase64String($sig)+'.'+[Convert]::ToBase64String($payload))
+        return
+    }
     $folder=Join-Path (Split-Path $PSScriptRoot) 'Release'
     foreach($name in 'HoTroHB','WinKitHB'){
         $exe=Join-Path $folder "$name.exe"

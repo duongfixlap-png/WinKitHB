@@ -233,7 +233,7 @@ partial class MainWindow {
     }
     TextBox Field(string text,string tip,int width=250)=>new TextBox{Text=text,ToolTip=tip,FontSize=14,Padding=M(9,6,9,6),BorderBrush=B(line),Width=width,Margin=M(4,3,10,3),VerticalContentAlignment=VerticalAlignment.Center};
     void Details(string p){
-        string desc=p=="cache"?"Tải trước hoặc cập nhật bộ cài đã chọn. Kho hiện tại  ·  "+Path.Combine(Root,"Packages"):pages[p][2];
+        string desc=p=="cache"?"Bản mới chờ cài sẽ thay bản cũ sau khi cài và kiểm tra thành công. Kho  ·  "+Path.Combine(Root,"Packages"):pages[p][2];
         var note=Add(main,Box(Txt(desc,13,ink),pale,9,12));note.Margin=M(0,0,0,9);
         var js=jobs.Where(j=>p=="cache"?j.Download:j.Group==p).ToArray();
         if(p=="office")Add(main,Btn("Gỡ Office cũ trước khi cài",()=>{appFilter="Office";Render("uninstall");},"soft")).Margin=M(0,0,0,9);
@@ -266,7 +266,8 @@ partial class MainWindow {
         }
         if(p=="apps"||p=="runtime"){
             var option=Add(main,new WrapPanel{Margin=M(0,0,0,8)});
-            Add(option,Check("Cài lại cả ứng dụng đã có",(bool)opts["Force"],v=>opts["Force"]=v));
+            Add(option,Check("Cài lại cả khi trùng phiên bản",(bool)opts["Force"],v=>opts["Force"]=v));
+            Add(option,Txt("Tự nâng cấp ứng dụng đã chọn khi có bản mới hơn.",13,grey));
             if(p=="apps")Add(option,Check("EVKey khởi động cùng Windows",(bool)opts["AutoKey"],v=>opts["AutoKey"]=v));
         }
         var row=Add(main,new WrapPanel{Margin=M(0,0,0,9)});Add(row,Txt("Tìm",13,grey,true));
@@ -320,7 +321,8 @@ partial class MainWindow {
                 string key=j.Id.Replace("app:","");
                 var dir=Path.Combine(Root,"Packages",key=="office"?"Office":key);
                 bool exists=key=="office"?Directory.Exists(dir):Directory.Exists(dir)&&Directory.EnumerateFiles(dir,"install.*").Any();
-                Add(item,Txt(exists?"Có dữ liệu":"Chưa tải",13,exists?"#0B9974":grey,true),Dock.Right);
+                bool pending=Directory.Exists(dir)&&Directory.EnumerateFiles(dir,"candidate.*").Any(f=>!f.EndsWith(".hbs")&&!f.EndsWith(".partial"));
+                Add(item,Txt(pending?"Bản mới chờ cài":exists?"Có dữ liệu":"Chưa tải",13,exists?"#0B9974":grey,true),Dock.Right);
             }
             var labels=Add(item,Stack());Add(labels,Txt(j.Name,14,ink,true));Add(labels,Txt(text,12.5,grey));
             labels.Cursor=Cursors.Hand;labels.MouseLeftButtonUp+=(s,e)=>{cb.IsChecked=!cb.IsChecked;cb.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));};

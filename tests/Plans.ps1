@@ -14,9 +14,6 @@ function Warn($s){}
 . "$base\src\Packages.ps1"
 function GetPackage($p,$refresh){return "$work\$($p.key).$(PkgExt $p)"}
 function TrustedSetup($file,$pattern){}
-function AppPresent($id){return $true}
-function Get-WinRARVersion($file){return [version]'7.30.0'}
-function Find-WinRAR {return @{Version=[version]'7.30.0';Path='C:\Test\WinRAR.exe'}}
 function Add-AppxPackage($Path){$script:commands+="APPX $Path"}
 function Exec($file,$arguments){
     $script:commands+="$file $arguments"
@@ -33,7 +30,7 @@ if(@($commands -match '/download ').Count -ne 1 -or @($commands -match '/configu
 foreach($id in $packages.Keys){
     if($id -notin 'Microsoft.OfficeDeploymentTool','lamquangminh.EVKey','dx','unicode'){
         $prior=$commands.Count
-        InstallApp $id
+        Invoke-AppInstaller $packages[$id] (GetPackage $packages[$id] $false)
         if($commands.Count -ne ($prior+1)){throw "Thiếu lệnh $id"}
     }
 }

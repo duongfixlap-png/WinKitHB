@@ -149,60 +149,14 @@ function Find-WinRAR {
     }
     return $best
 }
-function Install-WinRAR($pkg){
-    if(!$pkg){throw 'Chưa có gói WinRAR.'}
-    if(!$opt.Force){
-        $existing=Find-WinRAR
-        if($existing){Log "Đã có WinRAR $($existing.Version) • $($existing.Path), bỏ qua.";return}
-    }
-    $file=GetPackage $pkg $false
-    $target=Get-WinRARVersion $file
-    if(!$target){throw 'Không đọc được phiên bản bộ cài WinRAR. Hãy cập nhật kho phần mềm.'}
-    Log "Cài WinRAR $target"
-    Exec $file '-s1'
-    for($i=0;$i -le 40;$i++){
-        if($control.Cancel){Warn 'Đã dừng kiểm tra WinRAR.';return}
-        $app=Find-WinRAR
-        if($app -and $app.Version -ge $target){Log "Đã xác nhận WinRAR $($app.Version) • $($app.Path)";return}
-        if(!$i){Log 'Đang chờ WinRAR.exe và kiểm tra phiên bản…'}
-        if($i -lt 40){Start-Sleep -Milliseconds 500}
-    }
-    if($app){Warn "Chỉ thấy WinRAR $($app.Version) tại $($app.Path). Đóng WinRAR và thử cài lại bản $target."}
-    else{Warn "Sau 20 giây chưa tìm thấy WinRAR.exe hợp lệ của bản $target. Kiểm tra thư mục Program Files\WinRAR và thử lại mục lỗi."}
-}
-function AppPresent($id){
-    if($id -eq 'RARLab.WinRAR'){return [bool](Find-WinRAR)}
-    $names=@{'Google.Chrome'='^Google Chrome$'; 'VNGCorp.Zalo'='^Zalo( |$)'; 'CocCoc.CocCoc'='^Cốc Cốc'; 'DucFabulous.UltraViewer'='^UltraViewer'; '7zip.7zip'='^7-Zip';'Foxit.FoxitReader'='^Foxit PDF Reader';'VideoLAN.VLC'='^VLC media player';'Zoom.Zoom'='^Zoom( Workplace)?( \(|$)';'Google.GoogleDrive'='^Google Drive';'Microsoft.EdgeWebView2Runtime'='WebView2 Runtime';'Microsoft.DotNet.DesktopRuntime.8'='Windows Desktop Runtime - 8\..*x64';'Microsoft.DotNet.DesktopRuntime.10'='Windows Desktop Runtime - 10\..*x64';'Mozilla.Firefox'='^Mozilla Firefox';'Notepad++.Notepad++'='^Notepad\+\+'}
-    if($id -eq 'Microsoft.Teams'){return [bool](Get-AppxPackage -Name MSTeams -ErrorAction Ignore)}
-    if($id -eq 'lamquangminh.EVKey'){return (Test-Path -LiteralPath "$env:LOCALAPPDATA\Programs\EVKey\EVKey64.exe")}
-    if(!$names[$id]){return $null}
-    if(!$script:installed){
-        $script:installed=@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue|ForEach-Object {$_.DisplayName})
-    }
-    return [bool]($script:installed -match $names[$id])
-}
-function InstallApp($id){
-    if($id -eq 'RARLab.WinRAR' -and $mode -eq 'install'){Install-WinRAR $packages[$id];return}
-    InstallPackageFile $id
-    if($mode -ne 'install'){return}
-    $script:installed=$null
-    $found=AppPresent $id
-    if($null -eq $found){Log 'Đã kiểm tra mã thoát của bộ cài. Chưa có tiêu chí kiểm tra đăng ký ứng dụng này.'}
-    elseif(!$found){Warn 'Trình cài đã kết thúc nhưng chưa phát hiện ứng dụng. Kiểm tra lại trên máy.'}
-    else{Log 'Đã xác nhận ứng dụng trên máy.'}
-}
-function InstallPackageFile($id){
-    $p=$packages[$id]
-    if(!$p){throw "Chưa có gói $id"}
-    if($mode -eq 'install' -and !$opt.Force -and (AppPresent $id)){Log 'Đã có trên máy, bỏ qua.';return}
-    $f=GetPackage $p ($mode -eq 'refresh')
-    if($mode -ne 'install'){return}
-    Log "Cài $($p.name)"
+function Invoke-AppInstaller($p,$f){
+    $id=$p.key
+    if($id -eq 'RARLab.WinRAR'){Exec $f '-s1';return}
     if($p.type -in 'msi','wix'){Exec 'msiexec.exe' ('/i '+(QuotePath $f)+' /qn /norestart');return}
     if($p.type -eq 'msix'){Add-AppxPackage -Path $f;return}
     if($id -eq 'lamquangminh.EVKey'){
         $dir=Join-Path $env:LOCALAPPDATA 'Programs\EVKey'
-        $unpack=Join-Path $work 'EVKey'
+        $unpack=Join-Path ([IO.Path]::GetDirectoryName($f)) 'EVKey'
         Expand-Archive -LiteralPath $f -DestinationPath $unpack -Force
         $exe=Get-ChildItem -LiteralPath $unpack -File -Recurse -Filter EVKey64.exe|Select-Object -First 1
         if(!$exe){throw 'Không tìm thấy EVKey64.exe trong ZIP.'}

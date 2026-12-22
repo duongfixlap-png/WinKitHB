@@ -18,9 +18,9 @@
   {
     "key": "CocCoc.CocCoc",
     "name": "Cốc Cốc",
-    "url": "https://files1.coccoc.com/browser/x64/120.0.6099.234/0A137B37-5CC3-881A-70E1-86CE2172C8D1/cmVmPXd3dy5nb29nbGUuY29t/coccoc_vi_machine.exe",
-    "sha": "9abf488b94b11c40bedc53e38f2e34804ec94a8c4783191022c85c91a6e414b7",
-    "version": "120.0.6099.234",
+    "url": "https://files.coccoc.com/browser/x64/coccoc_standalone_vi.exe",
+    "sha": "C9514EA6A3DA086F4686C086D51F88CC32DEFD70A311294C53F90F1C27083505",
+    "version": "Standalone VI x64",
     "type": "exe"
   },
   {
