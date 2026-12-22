@@ -24,7 +24,8 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 - Bản kỹ thuật viên ghi cấu hình tùy chỉnh vào Config\HB.json. Lựa chọn trong kho tải độc lập với danh sách Setup. Không lưu driver vào USB.
 - Office dùng ODT hoặc ISO/IMG do kỹ thuật viên chọn. ODT theo kênh Professional Plus tương ứng. Nguồn và khả năng cài các bản cũ phụ thuộc Microsoft. 2016 Volume cần ISO. ISO có thể hiện hộp thoại, dùng cấu hình của bộ cài gốc. Không cấp bản quyền hay tự kích hoạt.
 - eSigner và iTaxViewer cần tệp EXE/MSI chính hãng đã xác minh. Tùy đóng gói mà trình cài có thể hỏi thêm. Noto Sans được tải riêng. VNI, TCVN3 và font khác dùng bộ được phép cài của cửa hàng trong Fonts\VNI, Fonts\TCVN3, Fonts\Custom hoặc thư mục tự chọn.
-- Windows Update chỉ tìm và cài driver trong tác vụ driver. Có lọc firmware và BIOS theo thông tin nhận diện. Cần mạng và dịch vụ Windows Update hoạt động. Máy in Canon có trang hỗ trợ theo model và tùy chọn INF đã giải nén. Bản Windows không hỗ trợ driver hoặc không nhận thiết bị USB cần kiểm tra thủ công.
+- Tác vụ driver qua Windows Update cần mạng và dịch vụ Windows Update hoạt động. WinKit lọc firmware và BIOS theo thông tin nhận diện. Với máy in Canon, có thể chọn INF đã giải nén để ưu tiên cài trực tiếp.
+- LBP2900 / 2900B có nguồn dự phòng từ [Canon Việt Nam](https://vn.canon/en/support/0100278201). Khi Windows Update bị tắt, gặp lỗi hoặc chưa tạo được hàng đợi, WinKit tải CAPT 3.30 x64 vào thư mục tạm, xác minh SHA-256, chữ ký và danh sách tệp trước khi gọi PnPUtil. Không lưu driver vào kho USB và không thay đổi cấu hình Windows Update. Canon liệt kê Windows 10 x64, chưa liệt kê Windows 11. Bật nguồn và cắm trực tiếp USB. Nếu chưa nhận diện được cổng riêng của máy in, WinKit yêu cầu kiểm tra lại. Cần in thử để xác nhận kết quả.
 - Từ 1.0.0.3, nút **Chạy và tắt UAC** trong Setup 1 chạm lưu cấu hình tắt UAC ở bước cuối trên máy ngoài miền. Cần quyền quản trị và sự đồng ý của chủ máy. Sau khi khởi động lại, ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Muốn giữ UAC, chạy riêng từng mục. Chạy thử, cập nhật, kiểm tra sau khởi động và bản khách đều không thay đổi UAC.
 - Mục bảo mật báo trạng thái BitLocker trên ổ Windows. Chủ máy quyết định việc giải mã trong Windows. Chính sách Windows Update không áp dụng trên Home và máy tham gia miền.
 - Tự khởi động lại mặc định tắt. Khi được bật, cuối phiên nếu cần sẽ đếm ngược 60 giây. Giữ USB đúng đường dẫn khi đăng nhập lại để quét lại thiết bị. Không tự đăng nhập, không lưu mật khẩu. Không khôi phục phiên cài đặt bị ngắt điện.
@@ -55,6 +56,7 @@ powershell.exe -NoProfile -File .\tests\Plans.ps1
 powershell.exe -NoProfile -File .\tests\Setup.ps1
 powershell.exe -NoProfile -File .\tests\Uninstall.ps1
 powershell.exe -NoProfile -File .\tests\Remnants.ps1
+powershell.exe -NoProfile -File .\tests\Canon.ps1 -Online
 powershell.exe -NoProfile -File .\tests\Smoke.ps1
 ```
 

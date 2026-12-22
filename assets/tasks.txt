@@ -39,7 +39,7 @@ vni|Bộ VNI|Dùng thư mục Fonts\VNI trên USB hoặc chọn nguồn.
 abc|Bộ TCVN3 (ABC)|Dùng thư mục Fonts\TCVN3 trên USB hoặc chọn nguồn.
 fontcustom|Bộ font của cửa hàng|Thêm .ttf và .otf từ thư mục Fonts\Custom.
 #canon|Máy in Canon|Cắm máy in trước khi tìm driver trên Windows Update. Trình cài chính hãng có thể yêu cầu rút và cắm lại USB.
-canon:2900|Canon LBP2900 / 2900B|CAPT • kiểm tra tương thích Windows 11.
+canon:2900|Canon LBP2900 / 2900B|Tự tải CAPT x64 từ Canon nếu Windows Update không có driver. Canon chưa liệt kê Windows 11.
 canon:3000|Canon LBP3000|CAPT
 canon:3300|Canon LBP3300|CAPT
 canon:6030|Canon LBP6030 / 6030B / 6030w|UFR II LT
@@ -104,7 +104,7 @@ connect|Thiết bị và kết nối|Card mạng, Wi-Fi, Bluetooth và thiết b
 license|Kiểm tra kích hoạt|Windows và Office. Không đọc khóa bản quyền.|BOKG
 pending|Kiểm tra yêu cầu khởi động lại|Tổng kết sau khi cài đặt.|BOKG
 #fix|Sửa lỗi|Chọn hiện tượng, chọn máy in cụ thể khi cần. Chạy từng tác vụ, kiểm tra lại và xem kết quả chi tiết.
-fix2900|Windows 11 không nhận Canon LBP2900|Tìm thiết bị USB, driver phù hợp và kiểm tra dịch vụ in.
+fix2900|Windows không nhận Canon LBP2900|Kiểm tra USB, dịch vụ in và tải CAPT x64 nếu cần. Cắm trực tiếp máy in và bật nguồn.
 spool|Print Spooler không hoạt động|Khởi động lại dịch vụ in và kiểm tra trạng thái.
 online|Máy in báo Offline|Tiếp tục hàng đợi bị tạm dừng và kiểm tra cổng in.
 queue|Hủy lệnh in bị kẹt|Hủy lệnh trên máy in đã chọn. Không thể khôi phục.

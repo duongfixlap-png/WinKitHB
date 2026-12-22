@@ -81,6 +81,7 @@ partial class MainWindow {
         if(Has("removePoint"))notice+="\nNếu không tạo được điểm khôi phục mới, WinKit sẽ dừng trước khi gỡ.";
         if(Has("setupUac"))notice+="\nTắt UAC cho toàn máy sau khi khởi động lại. Ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Chỉ xác nhận khi chủ máy đồng ý. Giữ nguyên BitLocker.";
         if(Has("queue"))notice+="\nHủy toàn bộ lệnh chờ của "+opts["Printer"]+".";
+        if((Has("canon:2900")||Has("fix2900"))&&string.IsNullOrEmpty((string)opts["Inf"]))notice+="\nNếu cần, tải CAPT 3.30 x64 theo điều khoản Canon. Hãng chưa liệt kê Windows 11 trong danh sách hỗ trợ.";
         if(Has("wuoff"))notice+="\nTắt cập nhật tự động làm tăng nguy cơ bỏ sót bản vá.";
         if(Has("name"))notice+="\nTên hiển thị của "+Environment.UserName+" sẽ là Máy Tính HB.";
         if(Has("office")||which.Any(j=>j.Download||j.Id=="wu"||j.Id=="optional"||j.Id.StartsWith("canon:")))notice+="\nChỉ tiếp tục nếu có quyền cài và đồng ý điều khoản các gói được chọn.";

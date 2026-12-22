@@ -250,7 +250,7 @@ partial class MainWindow {
             var source=Add(main,new WrapPanel{Margin=M(0,0,0,7)});
             Add(source,Btn("Chọn INF Canon",()=>ChoosePath("Inf","Chọn INF chính hãng đã giải nén")));
             if((string)opts["Inf"]!="")Add(source,Btn("Bỏ INF",()=>{opts["Inf"]="";Render(p);}));
-            Add(source,Txt((string)opts["Inf"]==""?"Nguồn dự phòng nếu Windows Update không tìm được driver.":(string)opts["Inf"],12.5,grey));
+            Add(source,Txt((string)opts["Inf"]==""?"LBP2900 tự tải CAPT khi cần. INF chọn tay được ưu tiên.":(string)opts["Inf"],12.5,grey));
         }
         if(p=="fix"){
             var cfg=Add(main,new WrapPanel{Margin=M(0,0,0,7)});

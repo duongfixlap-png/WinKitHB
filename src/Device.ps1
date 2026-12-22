@@ -54,26 +54,91 @@ function Spool([bool]$restart=$false){
     $svc.WaitForStatus('Running',[timespan]::FromSeconds(12))
     Log 'Print Spooler đang hoạt động.'
 }
+function Get-Capt2900 {
+    if($env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -or (Test-Path Env:PROCESSOR_ARCHITEW6432)){throw 'Gói CAPT 3.30 này chỉ dành cho Windows x64.'}
+    $folder=Join-Path $work ('CAPT-'+[guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($folder)
+    $archive=Join-Path $folder 'LBP2900.exe'
+    Log 'Đang tải CAPT 3.30 x64 từ Canon vào thư mục tạm. Không lưu driver vào kho USB.'
+    Fetch 'https://gdlp01.c-wss.com/gds/2/0100002782/04/LBP2900_R150_V330_W64_uk_EN_2.exe' $archive
+    if((Digest $archive) -ne '953571B89810BA5644A79E42B9CF9AA38E0AC12F7D183B64D588F6C281341096' -or !(SignedBy $archive '^CANON INC\.$')){
+        throw 'Không xác minh được gói CAPT của Canon. Đã dừng trước khi cài.'
+    }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip=[IO.Compression.ZipFile]::OpenRead($archive)
+    try{
+        foreach($entry in $zip.Entries){
+            if($entry.FullName -match '^x64/Driver/([a-z0-9_.-]+\.[a-z0-9_]+)$'){
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,(Join-Path $folder $Matches[1]))
+            }
+        }
+    }finally{$zip.Dispose()}
+    $inf=Join-Path $folder 'CNAB4STD.INF'
+    if(![IO.File]::Exists((Join-Path $folder 'CNAB4STD.CAT')) -or [IO.File]::ReadAllText($inf) -notmatch 'USBPRINT\\CanonLBP2900287A'){throw 'Thiếu tệp hoặc sai mã thiết bị CAPT.'}
+    $required=[regex]::Matches([IO.File]::ReadAllText($inf),'(?im)^([a-z0-9_]+\.[a-z0-9]+)[ \t]*=[ \t]*1\s*$')
+    if(!$required.Count){throw 'Không đọc được danh sách tệp CAPT.'}
+    foreach($file in $required){
+        $name=$file.Groups[1].Value
+        if(![IO.File]::Exists((Join-Path $folder $name)) -and ![IO.File]::Exists((Join-Path $folder ($name.Substring(0,$name.Length-1)+'_')))){throw "Thiếu tệp CAPT • $name"}
+    }
+    Log 'Đã xác minh chữ ký Canon, SHA-256 và mã thiết bị LBP2900.'
+    return $inf
+}
+function Get-CanonQueue($pattern){
+    Get-Printer |Where-Object {"$($_.Name) $($_.DriverName)" -match $pattern}
+}
+function Get-CaptPort {
+    $usb=@(Get-CimInstance Win32_PnPEntity |Where-Object {$_.DeviceID -match '^USBPRINT\\CanonLBP2900287A\\' -and $_.Present -ne $false -and $_.ConfigManagerErrorCode -eq 0})
+    if($usb.Count -ne 1){return}
+    $path="HKLM:\SYSTEM\CurrentControlSet\Enum\$($usb[0].DeviceID)\Device Parameters"
+    $port=(Get-ItemProperty -LiteralPath $path -Name PortName -ErrorAction Ignore).PortName
+    if($port -match '^USB\d{3,}$' -and (Get-PrinterPort -Name $port -ErrorAction Ignore) -and !(Get-Printer|Where-Object PortName -eq $port)){return $port}
+}
+function Complete-CaptQueue($pattern){
+    for($n=0;$n -lt 10;$n++){
+        if($control.Cancel -or (Get-CanonQueue $pattern)){return}
+        Start-Sleep -Milliseconds 800
+    }
+    $port=Get-CaptPort
+    if(!$port){Log 'Chưa xác định được cổng USB riêng của LBP2900. Không tự gán USB001.';return}
+    $name='Canon LBP2900'
+    if(!(Get-PrinterDriver -Name $name -ErrorAction Ignore)){Add-PrinterDriver -Name $name}
+    if(!$control.Cancel -and !(Get-CanonQueue $pattern) -and (Get-CaptPort) -eq $port){
+        Log "Tạo hàng đợi $name trên $port."
+        Add-Printer -Name $name -DriverName $name -PortName $port
+    }
+}
 function Canon($model,[bool]$repair=$false){
     $pages=@{'2900'='0100278201';'3000'='0100274001';'3300'='0100276401';'6030'='0101058901';'6230'='0101059301';'3010'='0100367301';'241'='0100772902';'244'='0100772901';'251'='imageCLASS%20LBP251dw/model'}
     $url='https://vn.canon/en/support/'+$pages[$model]
     Log "Canon Việt Nam • $url"
     Spool
-    $match="(?i)(Canon|LBP|MF).*$model"
+    $match=if($model -eq '2900'){'(?i)LBP[\s-]*2900(?=287A|\D|$)'}else{"(?i)(Canon|LBP|MF).*$model"}
     $device=@(Get-CimInstance Win32_PnPEntity|Where-Object {"$($_.Name) $($_.HardwareID)" -match $match})
-    $queues=@(Get-Printer|Where-Object {"$($_.Name) $($_.DriverName)" -match $match})
-    if(!$device.Count -and !$queues.Count -and $repair){throw 'Chưa nhận USB. Kiểm tra nguồn, đổi cáp và cắm trực tiếp vào cổng khác, rồi quét lại.'}
-    if(!$queues.Count -or ($device|Where-Object ConfigManagerErrorCode -ne 0)){
-        try{InstallDrivers $model}catch{Warn "Windows Update • $($_.Exception.Message)"}
-        $queues=@(Get-Printer|Where-Object {"$($_.Name) $($_.DriverName)" -match $match})
+    $queues=@(Get-CanonQueue $match)
+    if(!$device.Count -and !$queues.Count){Log 'Chưa thấy thiết bị. Bật nguồn và cắm trực tiếp cáp USB. Có thể chuẩn bị driver trước.'}
+    $bad=@($device|Where-Object ConfigManagerErrorCode -ne 0)
+    if((!$queues.Count -or $bad.Count) -and !$opt.Inf){
+        $wu=Get-Service -Name wuauserv -ErrorAction Ignore
+        if(!$wu -or $wu.StartType -eq 'Disabled'){Log 'Windows Update đang bị vô hiệu hóa hoặc không có dịch vụ wuauserv. Bỏ qua bước Windows Update.'}
+        else{try{InstallDrivers $model}catch{Log "Windows Update • $($_.Exception.Message)"}}
+        $queues=@(Get-CanonQueue $match)
+        if($bad.Count){$bad=@(Get-CimInstance Win32_PnPEntity|Where-Object {"$($_.Name) $($_.HardwareID)" -match $match -and $_.ConfigManagerErrorCode -ne 0})}
     }
-    if(!$queues.Count -and $opt.Inf){
-        if(![IO.File]::Exists($opt.Inf) -or [IO.Path]::GetExtension($opt.Inf) -ne '.inf'){throw 'Không đọc được tệp INF Canon đã chọn.'}
-        $inf=[IO.File]::ReadAllText($opt.Inf)
+    if($control.Cancel){Warn 'Đã dừng trước khi cài driver.';return}
+    if((!$queues.Count -or $bad.Count) -and ($opt.Inf -or $model -eq '2900')){
+        $source=if($opt.Inf){$opt.Inf}else{Get-Capt2900}
+        if(![IO.File]::Exists($source) -or [IO.Path]::GetExtension($source) -ne '.inf'){throw 'Không đọc được tệp INF Canon đã chọn.'}
+        $inf=[IO.File]::ReadAllText($source)
         if($inf -notmatch 'Canon' -or $inf -notmatch $model){throw "Tệp INF không ghi nhận model Canon $model."}
-        Exec 'pnputil.exe' ('/add-driver '+(QuotePath $opt.Inf)+' /install')
-        $queues=@(Get-Printer|Where-Object {"$($_.Name) $($_.DriverName)" -match $match})
+        if($control.Cancel){Warn 'Đã dừng trước khi cài driver.';return}
+        Exec 'pnputil.exe' ('/add-driver '+(QuotePath $source)+' /install')
+        Log 'Windows đã tiếp nhận gói driver. Đang kiểm tra hàng đợi in…'
+        if($model -eq '2900'){Complete-CaptQueue $match}
+        $queues=@(Get-CanonQueue $match)
+        if($model -eq '2900' -and !$queues.Count){Warn 'Chưa có hàng đợi LBP2900. Bật nguồn, rút và cắm lại USB trực tiếp rồi bấm Thử lại mục lỗi. Nếu vẫn lỗi, dùng Setup.exe trong bộ CAPT chính hãng.';return}
     }
+    if($bad.Count -and (Get-CimInstance Win32_PnPEntity|Where-Object {"$($_.Name) $($_.HardwareID)" -match $match -and $_.ConfigManagerErrorCode -ne 0})){Warn 'Thiết bị vẫn báo lỗi trong Device Manager.'}
     if(!$queues.Count){Warn 'Chưa tạo được máy in. Trong mục Máy in Canon, bấm Canon để kiểm tra bản hỗ trợ và chọn INF đã giải nén.';return}
     foreach($p in $queues){
         Log "$($p.Name) • $($p.PortName) • $($p.PrinterStatus)"
