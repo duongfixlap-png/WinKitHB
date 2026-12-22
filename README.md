@@ -20,6 +20,8 @@ Công cụ tiếng Việt dành cho Máy Tính Cường HB. Bản 1.0 chạy tr�
 
 ## Bộ font và giao diện
 
+Từ 1.0.0.11, Setup 1 chạm tự chọn hình nền cửa hàng theo Windows 10 hoặc 11 và lưu vào %LOCALAPPDATA%\MayTinhCuongHB\Wallpapers. Hai ảnh được nhúng sẵn trong bản kỹ thuật viên. WinKit dùng chế độ vừa màn hình để thông tin ở góc phải không bị cắt. Chạy thử, cập nhật và mở bản hỗ trợ không đổi hình nền.
+
 Setup 1 chạm kiểm tra bộ 849 tệp theo danh mục SHA-256. WinKit tìm Bo_Font_Full cạnh EXE, ở gốc ổ đĩa hoặc thư mục cha. Nếu thiếu thì dùng kho Packages hoặc tải [bộ font HB](https://github.com/duongfixlap-png/WinKitHB/releases/download/v1.0.0.10/Bo_Font_Full.zip). Có 784 nội dung riêng biệt và 65 bản trùng. WinKit giữ tệp Windows cùng tên. Bộ font do cửa hàng cung cấp, giấy phép mã nguồn không áp dụng cho các font.
 
 Các cấu hình mặc định dùng biểu tượng kính lúp, ẩn Widgets, Task View, tắt thông báo bật lên và gợi ý. Có thể bỏ chọn trong Giao diện. WinKit chỉ bỏ ghim ứng dụng đã định danh khi Explorer cung cấp thao tác này. Không xóa toàn bộ thanh tác vụ.

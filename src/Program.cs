@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.10")]
+[assembly: AssemblyVersion("1.0.0.11")]
 
 namespace HB {
 internal sealed class Job {
@@ -98,6 +98,7 @@ partial class MainWindow:Window {
             jobs.Insert(i++,new Job("app:"+a.key,a.name,rt?"runtime":"apps",desc,use));
         }
         jobs.Add(client);
+        if(Tech)jobs.Add(new Job("wallpaper","Đặt hình nền Máy Tính Cường HB theo bản Windows","setup"));
         opts["Year"]="2021";opts["Arch"]="64";opts["Language"]="en-us";opts["Edition"]="Volume";
         opts["Force"]=false;opts["AutoKey"]=true;opts["Share"]="";opts["Printer"]="";opts["Iso"]="";opts["Inf"]="";
         foreach(string k in new[]{"vni","abc","fontcustom","esign","itax"})opts[k]="";
@@ -130,6 +131,7 @@ partial class MainWindow:Window {
             if(leave)js.Add(client);
             if(page=="home"){
                 if(!js.Any(j=>j.Id=="fontfull"))js.Add(jobs.Single(j=>j.Id=="fontfull"));
+                js.Add(jobs.Single(j=>j.Id=="wallpaper"));
                 js.RemoveAll(j=>j.Id=="uacsettings");
                 js.Add(new Job("setupUac","Tắt UAC sau khi khởi động lại","setup"));
             }
@@ -168,6 +170,11 @@ partial class MainWindow:Window {
                     output.Add("UI "+p);
                 }
                 var setup=window.JobsFor("home");
+#if TECH
+                Wallpaper.TestImages();
+                output.Add("Windows 10 / 11 wallpaper resources OK");
+#endif
+                if(setup.Count(j=>j.Id=="wallpaper")!=(Tech?1:0)||window.JobsFor("ui").Any(j=>j.Id=="wallpaper"))throw new Exception("Sai phạm vi hình nền");
                 if(Tech){
                     var printer=window.jobs.First(j=>j.Id=="canon:2900");
                     window.running=setup;
@@ -184,7 +191,7 @@ partial class MainWindow:Window {
                     for(int profile=0;profile<4;profile++){
                         window.Preset(profile);
                         var plan=window.JobsFor("home");
-                        if(new[]{"winpatch","fontfull","searchIcon","quietApps","cleanPins","client"}.Any(id=>plan.Count(j=>j.Id==id)!=1))throw new Exception("Thiếu bước Setup");
+                        if(new[]{"winpatch","fontfull","wallpaper","searchIcon","quietApps","cleanPins","client"}.Any(id=>plan.Count(j=>j.Id==id)!=1))throw new Exception("Thiếu bước Setup");
                         int trim=Array.FindIndex(plan,j=>j.Id=="startupTrim");
                         if(trim<0||plan.Skip(trim).Any(j=>j.Download)||!plan.Any(j=>j.Id=="app:lamquangminh.EVKey"))throw new Exception("Sai thứ tự khởi động");
                     }

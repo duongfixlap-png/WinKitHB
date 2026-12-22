@@ -175,6 +175,12 @@ function LocalSetup($key){
         '^cleanPins$'{Optimize-HBPins;break}
         '^quietApps$'{Set-HBNotifications;break}
         '^fontfull$'{Install-HBFonts;break}
+        '^wallpaper$'{
+            if(!$tech -or $mode -ne 'install'){throw 'Chỉ áp dụng hình nền khi cài máy bằng bản kỹ thuật viên.'}
+            $wall=[HB.Wallpaper]::Apply($build)
+            Log "Đã đặt hình nền cho tài khoản hiện tại • $wall"
+            break
+        }
         '^recent$'{SetValue $explorer 'ShowRecent' 0;SetValue $explorer 'ShowFrequent' 0;break}
         '^widgets$'{
             if($build -ge 22000){SetValue $advanced TaskbarDa 0;SetValue $advanced TaskbarMn 0}

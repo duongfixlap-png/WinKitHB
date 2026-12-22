@@ -43,7 +43,7 @@ try{
     $src=@((Get-ChildItem src\*.cs).FullName)
     foreach($edition in 'HoTroHB','WinKitHB'){
         $more=@("/define:CUSTOMER")
-        if($edition -eq 'WinKitHB'){$more='/define:TECH',"/resource:$out\HoTroHB.exe,client"}
+        if($edition -eq 'WinKitHB'){$more='/define:TECH',"/resource:$out\HoTroHB.exe,client",'/resource:assets\HB-Windows-10.png,HB-Windows-10.png','/resource:assets\HB-Windows-11.png,HB-Windows-11.png'}
         & dotnet $roslyn /nologo /noconfig /nostdlib+ /deterministic+ /langversion:latest /target:winexe /platform:x64 /win32icon:obj\hb.ico /win32manifest:assets\app.manifest /optimize+ "/out:$out\$edition.exe" "/reference:$sma" @references @resources @more @src
         if($LASTEXITCODE){throw 'Build failed'}
     }
