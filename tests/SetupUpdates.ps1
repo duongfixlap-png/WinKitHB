@@ -2,6 +2,7 @@
 $base=Split-Path $PSScriptRoot
 foreach($file in 'WindowsUpdates','System'){. ([scriptblock]::Create([IO.File]::ReadAllText("$base\src\$file.ps1")))}
 function Log($s){}
+function Start-Sleep {}
 function Warn($s){$script:warning=$true}
 function RestartNeeded {$control.Restart=$true}
 function New-HBFinalSession {
@@ -18,7 +19,7 @@ function Find-HBPatches($session,$kind,$optional){
     if($case -eq 'partial'){Warn 'partial'}
     if($case -eq 'cancelLate'){$control.Cancel=$true}
     if($kind -eq $case){@{Title='Pending'}}
-    if($case -eq 'late' -and $kind -eq 'Driver' -and !$extra){@{Title='New driver'}}
+    if($case -eq 'late' -and $kind -eq 'Driver' -and $queries.Length -gt 14 -and !$extra){@{Title='New driver'}}
     if($kind -eq 'Driver' -and !$optional){throw 'Missing optional scope'}
 }
 function Get-CimInstance($name){return @{Caption='Microsoft Windows 11 Pro';PartOfDomain=($case -eq 'domain')}}
@@ -46,10 +47,10 @@ foreach($case in 'normal','late','client','preview','failed','printer','missing'
     if($case -eq 'missing'){$results.Remove('pending')}
     try{Complete-HBSetupUpdate $results}catch{$errorText=$_.Exception.Message}
     if($case -eq 'normal'){
-        if($reg.Count -ne 2 -or $errorText -or $warning -or $queries -ne 'SoftwareDriver'){throw "Manual transition failed $errorText"}
+        if($reg.Count -ne 2 -or $errorText -or $warning -or $queries -ne ('SoftwareDriver'*2)){throw "Manual transition failed $errorText"}
         foreach($row in $reg.Values){if($row.AUOptions -ne 2 -or $row.NoAutoUpdate -ne 0){throw 'Wrong policy'}}
     }elseif($case -eq 'late'){
-        if($reg.Count -ne 2 -or $errorText -or $warning -or $queries -ne 'SoftwareDriverSoftwareDriver' -or $extra -ne 'Driver'){throw "Late driver $errorText"}
+        if($reg.Count -ne 2 -or $errorText -or $warning -or $queries -ne ('SoftwareDriver'*4) -or $extra -ne 'Driver'){throw "Late driver $errorText"}
     }elseif($case -eq 'readback'){
         if(!$errorText -or !$reg.Count){throw 'Missing readback'}
     }elseif($reg.Count){throw "Unexpected policy change $case"}

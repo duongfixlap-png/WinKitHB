@@ -40,24 +40,45 @@ function Test-HBDriver($u,$optional,$printer,$assigned=$false){
     return ($optional -or (!$u.BrowseOnly -and ($assigned -or $u.IsDownloaded -or $u.AutoSelectOnWebSites -or $u.IsMandatory)))
 }
 function Find-HBPatches($session,$kind='Software',$optional=$false,$printer=''){
-    $search=$session.CreateUpdateSearcher()
-    $search.Online=$true
     $criteria="IsInstalled=0 and IsHidden=0 and Type='$kind'"
-    $scan=$search.Search($criteria)
-    if($scan.ResultCode -ne 2){throw "Windows Update quét không đầy đủ • $($scan.ResultCode)"}
+    $seen=@{}
     $assigned=@{}
-    if($kind -eq 'Driver' -and !$optional -and !$printer -and $scan.Updates.Count){
-        $auto=$search.Search("$criteria and IsAssigned=1")
-        if($auto.ResultCode -ne 2){Warn 'Không kiểm tra được đầy đủ driver được phân phối tự động.'}
-        foreach($item in $auto.Updates){if($item.Identity.UpdateID){$assigned[$item.Identity.UpdateID]=$true}}
-    }
-    foreach($patch in $scan.Updates){
-        $eligible=if($kind -eq 'Driver'){Test-HBDriver $patch $optional $printer ($assigned.ContainsKey([string]$patch.Identity.UpdateID))}else{Test-HBStandardPatch $patch}
-        if($eligible){$patch}
-        elseif(!$printer){
-            $why=if(Test-HBExcludedUpdate $patch){'BIOS, firmware hoặc gói chưa loại trừ được firmware'}elseif($kind -eq 'Driver'){"driver tùy chọn hoặc chưa xác định an toàn • $($patch.DriverClass) $($patch.DriverHardwareID)"}else{'ngoài phạm vi'}
-            Log "Bỏ qua • $($patch.Title) • $why"
+    foreach($online in $true,$false){
+        if($control.Cancel){Warn 'Đã dừng kiểm tra cập nhật.';return}
+        $source=if($online){'trực tuyến'}else{'trên máy'}
+        try{
+            $search=$session.CreateUpdateSearcher()
+            $search.Online=$online
+            $scan=$search.Search($criteria)
+            if($scan.ResultCode -notin 2,3){throw "Mã quét $($scan.ResultCode)"}
+            if($scan.ResultCode -eq 3){Warn "Quét $kind $source chỉ thành công một phần."}
+        }catch{
+            Warn "Không xác minh được $kind $source • $($_.Exception.Message)"
+            continue
         }
+        if($online -and $kind -eq 'Driver' -and !$optional -and !$printer -and $scan.Updates.Count){
+            try{
+                $auto=$search.Search("$criteria and IsAssigned=1")
+                if($auto.ResultCode -ne 2){throw "Mã quét $($auto.ResultCode)"}
+                foreach($item in $auto.Updates){if($item.Identity.UpdateID){$assigned[$item.Identity.UpdateID]=$true}}
+            }catch{Warn "Không kiểm tra được đầy đủ driver tự động • $($_.Exception.Message)"}
+        }
+        $count=0
+        foreach($patch in $scan.Updates){
+            if(!$online -and !$patch.IsDownloaded){continue}
+            $uid=[string]$patch.Identity.UpdateID
+            if(!$uid){if(!(Test-HBExcludedUpdate $patch)){Warn "Thiếu mã cập nhật • $($patch.Title)"};continue}
+            # Prefer the online decision, including exclusions, over stale local revisions.
+            if($seen.ContainsKey($uid)){continue}
+            $seen[$uid]=$true
+            $eligible=if($kind -eq 'Driver'){Test-HBDriver $patch $optional $printer ($assigned.ContainsKey($uid))}else{Test-HBStandardPatch $patch}
+            if($eligible){$count++;$patch}
+            elseif(!$printer){
+                $why=if(Test-HBExcludedUpdate $patch){'BIOS, firmware hoặc gói chưa loại trừ được firmware'}elseif($kind -eq 'Driver'){"driver tùy chọn hoặc chưa xác định an toàn • $($patch.DriverClass) $($patch.DriverHardwareID)"}else{'ngoài phạm vi'}
+                Log "Bỏ qua • $($patch.Title) • $why"
+            }
+        }
+        Log "Quét $kind $source • thêm $count gói phù hợp."
     }
 }
 function Wait-HBInstaller($installer){
@@ -103,7 +124,10 @@ function Invoke-HBPatchRounds($session,$kind='Software',$optional=$false,$printe
         if($control.Cancel){Warn 'Đã dừng Windows Update.';return}
         Log "Đang quét $label • lượt $round"
         $updates=@(Find-HBPatches $session $kind $optional $printer | Sort-Object -Property IsDownloaded -Descending)
-        if(!$updates.Count){Log "Quét lại Windows Update • không còn $label trong phạm vi đã chọn.";return}
+        if(!$updates.Count){
+            if($script:warning){Log "Chưa xác minh hết $label."}else{Log "Quét lại Windows Update • không còn $label trong phạm vi đã chọn."}
+            return
+        }
         Log "Còn $($updates.Count) gói • $label"
         $attempted=$false
         $hardware=@{}
@@ -137,7 +161,7 @@ function Invoke-HBPatchRounds($session,$kind='Software',$optional=$false,$printe
         if($round -lt 6){Start-Sleep -Seconds 2}
     }
     $left=@(Find-HBPatches $session $kind $optional $printer)
-    if(!$left.Count){Log "Đã hoàn tất $label.";return}
+    if(!$left.Count){if(!$script:warning){Log "Đã hoàn tất $label."};return}
     foreach($item in $left){Log "Còn chờ • $($item.Title)"}
     Warn "Windows Update còn $($left.Count) gói $label chưa hoàn tất."
 }
@@ -171,7 +195,8 @@ function Complete-HBSetupUpdate($results){
     $installer=$session.CreateUpdateInstaller()
     if($installer.IsBusy){Warn 'Windows Update vẫn đang cài. Giữ nguyên chế độ cập nhật.';return}
     $optional=$tasks -contains 'optional'
-    for($pass=0;$pass -lt 2;$pass++){
+    $clean=0
+    for($pass=0;$pass -lt 4;$pass++){
         $software=@(Find-HBPatches $session 'Software')
         if($control.Cancel){Warn 'Đã dừng kiểm tra.';return}
         $drivers=@(Find-HBPatches $session 'Driver' $optional)
@@ -182,14 +207,26 @@ function Complete-HBSetupUpdate($results){
             Warn 'Windows vừa yêu cầu khởi động lại. Chưa chuyển sang thủ công.'
             return
         }
-        if(!$remaining.Count -or $pass -or $script:warning -or $installer.IsBusy){break}
+        if($script:warning -or $installer.IsBusy){break}
+        if(!$remaining.Count){
+            $clean++
+            if($clean -ge 2 -or $pass -eq 3){break}
+            Log 'Chờ 15 giây rồi quét lại để phát hiện gói đến muộn.'
+            for($i=0;$i -lt 15 -and !$control.Cancel;$i++){Start-Sleep -Seconds 1}
+            if($control.Cancel){Warn 'Đã dừng kiểm tra.';return}
+            $session=New-HBFinalSession
+            $installer=$session.CreateUpdateInstaller()
+            continue
+        }
+        $clean=0
+        if($pass -ge 2){break}
         Log "Phát hiện thêm $($remaining.Count) gói. Cài bổ sung trước khi xác nhận lại."
         if($drivers.Count){Invoke-HBPatchRounds $session 'Driver' $optional}
         if($software.Count -and !$control.Cancel -and !$control.Restart){Invoke-HBPatchRounds $session 'Software'}
         if($control.Cancel -or $control.Restart -or $script:warning){Warn 'Chưa hoàn tất lượt cài bổ sung. Giữ nguyên Windows Update.';return}
         Scan $true
     }
-    if($remaining.Count -or $script:warning -or $installer.IsBusy){
+    if($clean -lt 2 -or $remaining.Count -or $script:warning -or $installer.IsBusy){
         foreach($u in $remaining){Log "Còn chờ • $($u.Title)"}
         Warn 'Còn cập nhật hoặc chưa xác minh được kết quả. Giữ nguyên chế độ Windows Update.'
         return

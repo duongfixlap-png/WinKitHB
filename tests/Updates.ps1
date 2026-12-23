@@ -29,6 +29,37 @@ $searcher|Add-Member ScriptMethod Search {param($criteria)
 $fake=[pscustomobject]@{}
 $fake|Add-Member ScriptMethod CreateUpdateSearcher {return $searcher}
 if(@(Find-HBPatches $fake 'Driver').Count -ne 1){throw 'Wrong driver search'}
+$hpSoftware=foreach($kb in 'KB890830','KB5066791','KB4023057'){
+    @{Title=$kb;Identity=@{UpdateID=$kb};IsDownloaded=$true}
+}
+$hpDrivers=foreach($class in 'Net','SCSIAdapter','Firmware'){
+    @{Title="HP - $class";Identity=@{UpdateID=$class};IsDownloaded=$true;DriverClass=$class;DriverHardwareID="PCI\$class"}
+}
+$searcher|Add-Member -Force ScriptMethod Search {param($criteria)
+    if($criteria -match 'IsAssigned'){throw 'secondary failure'}
+    if($this.Online){
+        if($scenario -eq 'offline'){throw 'offline'}
+        if($scenario -eq 'partial'){return @{ResultCode=3;Updates=@($hpSoftware[0])}}
+        if($scenario -eq 'secondary'){return @{ResultCode=2;Updates=@($hpDrivers[0])}}
+        if($scenario -eq 'excluded'){return @{ResultCode=2;Updates=@(@{Title='Firmware';Identity=@{UpdateID='Net'}})}}
+        return @{ResultCode=2;Updates=@()}
+    }
+    if($criteria -match 'Driver'){return @{ResultCode=2;Updates=$hpDrivers}}
+    return @{ResultCode=2;Updates=$hpSoftware+@(@{Title='Stale';Identity=@{UpdateID='old'}})}
+}
+foreach($scenario in 'empty','offline','secondary','partial','excluded'){
+    $warning=$false
+    if($scenario -in 'empty','offline','partial'){
+        $found=@(Find-HBPatches $fake 'Software')
+        if(($found.Title -join ',') -ne 'KB890830,KB5066791,KB4023057'){throw "HP software $scenario"}
+    }
+    if($scenario -ne 'partial'){
+        $found=@(Find-HBPatches $fake 'Driver')
+        $expected=if($scenario -eq 'excluded'){'SCSIAdapter'}else{'Net,SCSIAdapter'}
+        if(($found.DriverClass -join ',') -ne $expected){throw "HP driver $scenario"}
+    }
+    if($warning -ne ($scenario -ne 'empty')){throw "Verification state $scenario"}
+}
 if(!(Wait-HBInstaller @{IsBusy=$false})){throw 'Installer ready'}
 $timedOut=$false
 try{Wait-HBInstaller @{IsBusy=$true}}catch{$timedOut=$true}
