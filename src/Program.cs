@@ -16,7 +16,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.23")]
+[assembly: AssemblyVersion("1.0.0.24")]
 
 namespace HB {
 internal sealed class Job {
@@ -131,7 +131,7 @@ partial class MainWindow:Window {
     static int SetupOrder(Job j){
         switch(j.Id){
             case "restore":return -1;
-            case "cleanPins":return 80;
+            case "cleanPins":case "compactTray":return 89;
             case "startupTrim":return 81;
             case "scan":return 82;
             case "wu":case "optional":return 83;
@@ -229,7 +229,7 @@ partial class MainWindow:Window {
                         window.Preset(profile);
                         var plan=window.JobsFor("home");
                         var order=plan.Select(j=>j.Id).ToList();
-                        var sequence=new[]{"wu","winpatch","rescan","setupUac","pending","setupManual","info","client"};
+                        var sequence=new[]{"wu","winpatch","rescan","setupUac","pending","setupManual","cleanPins","compactTray","info","client"};
                         if(!order.Where(sequence.Contains).SequenceEqual(sequence))throw new Exception("Sai thứ tự kiểm tra Windows Update và bàn giao");
                         if(plan.Count(j=>j.Id=="canon:2900")!=1)throw new Exception("Thiếu driver Canon 2900");
                         if(plan.Count(j=>j.Id=="region")!=1||plan.Count(j=>j.Id=="timesync")!=1)throw new Exception("Thiếu cấu hình vùng hoặc đồng bộ giờ");

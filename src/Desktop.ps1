@@ -6,6 +6,15 @@
         return
     }
     if($task -eq 'diagnosticMin'){
+        $consent='SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\appDiagnostics'
+        foreach($hive in 'HKCU','HKLM'){
+            try{Set-HBCheckedValue ($hive+':\'+$consent) 'Value' 'Deny' 'String'}
+            catch{Warn "Chưa tắt được App diagnostics ($hive) • $($_.Exception.Message)"}
+        }
+        if(!$isHomeEdition -and $build -ge 16299){
+            Set-HBCheckedValue 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsGetDiagnosticInfo' 2
+        }
+        if(!$script:warning){Log 'Đã tắt quyền đọc thông tin chẩn đoán ứng dụng khác.'}
         $level=if($edition -match '^(Enterprise|Education|IoTEnterprise)'){0}else{1}
         $path=if($isHomeEdition){'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection'}else{'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection'}
         $prior=(Get-ItemProperty -LiteralPath $path -Name AllowTelemetry -ErrorAction Ignore).AllowTelemetry
@@ -25,6 +34,46 @@
             else{Log 'Đã hạn chế ứng dụng nền cho người dùng hiện tại.'}
         }
     }
+}
+function Set-HBCheckedValue($path,$name,$value,$type='DWord'){
+    SetValue $path $name $value $type
+    $saved=Get-ItemPropertyValue -LiteralPath $path -Name $name -ErrorAction Stop
+    if($null -eq $saved -or $saved -ne $value){throw "Chưa lưu được $name."}
+}
+function Set-HBChromeVietnamese {
+    $policy='SOFTWARE\Policies\Google\Chrome'
+    if((Get-CimInstance Win32_ComputerSystem).PartOfDomain -ne $false -or
+        (Get-ItemProperty -LiteralPath "HKLM:\$policy" -ErrorAction Ignore).ApplicationLocaleValue){
+        Warn 'Giữ nguyên ngôn ngữ Chrome do máy có chính sách quản lý.'
+        return
+    }
+    Set-HBCheckedValue "HKCU:\$policy" 'ApplicationLocaleValue' 'vi' 'String'
+    Log 'Đã đặt giao diện Chrome tiếng Việt. Thoát hẳn Chrome rồi mở lại để áp dụng.'
+}
+function Set-HBTray($build){
+    $explorer='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer'
+    Set-HBCheckedValue $explorer 'EnableAutoTray' 1
+    foreach($name in 'ShowTouchKeyboardButton','ShowLnkWorkspaceButton','ShowTouchpadButton'){
+        Set-HBCheckedValue "$explorer\Advanced" $name 0
+    }
+    Set-HBCheckedValue 'HKCU:\Software\Microsoft\TabletTip\1.7' 'TipbandDesiredVisibility' 0
+    Set-HBCheckedValue 'HKCU:\Software\Microsoft\CTF\LangBar' 'ShowStatus' 3
+    if($build -lt 22000){
+        Set-HBCheckedValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' 'HideSCAMeetNow' 1
+        Set-HBCheckedValue 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' 'DisableNotificationCenter' 1
+    }else{
+        Set-HBCheckedValue "$explorer\Advanced" 'ShowNotificationIcon' 0
+        $root='HKCU:\Control Panel\NotifyIconSettings'
+        if(Test-Path -LiteralPath $root){
+            foreach($entry in Get-ChildItem -LiteralPath $root -ErrorAction Stop){
+                if($control.Cancel){Warn 'Đã dừng thu gọn biểu tượng.';return}
+                $item=Get-ItemProperty -LiteralPath $entry.PSPath -ErrorAction Ignore
+                if(!$item.IsPromoted -or $item.ExecutablePath -match '(^|\\)(explorer|shellexperiencehost)\.exe$'){continue}
+                try{Set-HBCheckedValue $entry.PSPath 'IsPromoted' 0}catch{Warn $_.Exception.Message}
+            }
+        }
+    }
+    Log 'Đã bật thu gọn biểu tượng ứng dụng. Giữ âm lượng, mạng, pin và đồng hồ. Đăng nhập lại để áp dụng.'
 }
 function Set-HBCortana {
     $advanced='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'

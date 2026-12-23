@@ -82,6 +82,7 @@ function Get-UnpinVerb($item){
     $item.Verbs()|Where-Object {($_.Name -replace '&','').Trim() -match '^(Unpin from taskbar|Bỏ ghim (khỏi|khỏi thanh|từ) (thanh )?tác vụ)$'}|Select-Object -First 1
 }
 function Optimize-HBPins {
+    Set-HBCheckedValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowCopilotButton' 0
     $ids='^(Microsoft\.WindowsStore_8wekyb3d8bbwe|Microsoft\.XboxApp_8wekyb3d8bbwe|Microsoft\.GamingApp_8wekyb3d8bbwe|MicrosoftTeams_8wekyb3d8bbwe|MSTeams_8wekyb3d8bbwe|Microsoft\.Copilot_8wekyb3d8bbwe|Clipchamp\.Clipchamp_yxz26nhyzhsrt|Microsoft\.OutlookForWindows_8wekyb3d8bbwe)!'
     $shell=New-Object -ComObject Shell.Application
     $apps=$shell.Namespace('shell:AppsFolder')
@@ -89,7 +90,7 @@ function Optimize-HBPins {
     $n=0
     foreach($item in $apps.Items()){
         if($control.Cancel){break}
-        if($item.Path -notmatch $ids){continue}
+        if($item.Path -notmatch $ids -and $item.Path -notmatch '^(MSEdge|Microsoft\.MicrosoftEdge_8wekyb3d8bbwe!.+)$' -and $item.Name -notmatch '^(Microsoft Edge|Microsoft Copilot|Copilot)$'){continue}
         $verb=Get-UnpinVerb $item
         if(!$verb){continue}
         $verb.DoIt()
@@ -103,7 +104,7 @@ function Optimize-HBPins {
         $folder=$shell.Namespace($pins)
         foreach($pin in $folder.Items()){
             if($control.Cancel){break}
-            if($pin.Name -notmatch '^(Microsoft Store|Xbox|Microsoft Teams|Microsoft Copilot|Copilot|Microsoft Clipchamp|Clipchamp|Outlook \(new\)|Outlook \(mới\))(\.lnk)?$'){continue}
+            if($pin.Name -notmatch '^(Microsoft Edge|Microsoft Store|Xbox|Microsoft Teams|Microsoft Copilot|Copilot|Microsoft Clipchamp|Clipchamp|Outlook \(new\)|Outlook \(mới\))(\.lnk)?$'){continue}
             $link=$pin.Path
             $verb=Get-UnpinVerb $pin
             if(!$verb){Warn "Windows chưa cho phép bỏ ghim • $($pin.Name)";continue}

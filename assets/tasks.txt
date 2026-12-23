@@ -70,7 +70,9 @@ reg:TaskView|Ẩn Task View|Ẩn nút trên thanh tác vụ.|BOKG
 searchIcon|Thu gọn tìm kiếm thành kính lúp|Chỉ hiện biểu tượng trên thanh tác vụ.|BOKG
 reg:TaskbarSearch|Ẩn hẳn tìm kiếm|Vẫn có thể tìm kiếm bằng Win + S.
 quietApps|Tắt thông báo ứng dụng và gợi ý Windows|Tắt thông báo bật lên, mẹo và đề xuất sau cập nhật. Có thể bỏ lỡ thông báo quan trọng.|BOKG
-cleanPins|Bỏ ghim ứng dụng ít dùng|Bỏ ghim Store, Xbox, Teams, Copilot, Clipchamp và Outlook mới khi Windows cho phép. Không gỡ ứng dụng.|BOKG
+chromeVi|Giao diện Chrome tiếng Việt|Đặt chính sách tiếng Việt cho tài khoản hiện tại. Thoát hẳn Chrome rồi mở lại. Tự áp dụng khi cài Chrome.
+cleanPins|Bỏ ghim Edge, Copilot và ứng dụng ít dùng|Bỏ ghim Edge, Copilot, Store, Xbox, Teams, Clipchamp và Outlook mới khi Windows cho phép. Không gỡ ứng dụng.|BOKG
+compactTray|Thu gọn biểu tượng cạnh đồng hồ|Giữ âm lượng, mạng, pin và giờ. Thu gọn ứng dụng, ẩn thanh ngôn ngữ và tắt Trung tâm thông báo trên Windows 10.|BOKG
 widgets|Ẩn Widgets, Chat và tin tức|Theo phiên bản Windows.|BOKG
 recent|Tắt gợi ý tệp gần đây|Không xóa tệp của khách.
 classic|Menu chuột phải cổ điển|Tùy bản Windows 11.
@@ -85,7 +87,7 @@ trim|Kiểm tra TRIM|Đọc trạng thái thông báo xóa của hệ thống t�
 power|Thời gian tắt màn hình và ngủ|Pin 5 / 15 phút, cắm điện 15 phút / không ngủ.
 startupTrim|Giữ EVKey, tắt ứng dụng khởi động không cần thiết|Tắt tự mở Zalo, Teams, Zoom, OneDrive, Google Drive, trình duyệt và các ứng dụng phổ biến. Giữ mục hệ thống và mục chưa nhận diện.|BOKG
 startup|Rà soát ứng dụng khởi động|Liệt kê trạng thái bật hoặc tắt trong nhật ký.
-diagnosticMin|Tắt dữ liệu chẩn đoán tùy chọn|Dùng mức thấp nhất của bản Windows và tắt đề xuất cá nhân hóa dựa trên dữ liệu chẩn đoán.|BOKG
+diagnosticMin|Tắt chẩn đoán ứng dụng và dữ liệu tùy chọn|Chặn quyền App diagnostics, giảm dữ liệu Windows gửi về mức thấp nhất được hỗ trợ và tắt đề xuất cá nhân hóa.|BOKG
 backgroundOff|Hạn chế ứng dụng Windows chạy nền|Có thể làm chậm đồng bộ thư và tin nhắn. Không dừng dịch vụ Windows hoặc phần mềm desktop.|BOKG
 #clean|Dọn dẹp|Giữ lại Downloads, Windows.old và dữ liệu cá nhân. Chọn riêng từng ứng dụng cần gỡ.
 temp|Dọn tệp tạm cũ|Chỉ xóa tệp rời trong Temp quá 7 ngày, bỏ qua tệp bận và liên kết.|BOKG

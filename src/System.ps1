@@ -130,7 +130,14 @@ function LocalSetup($key){
     $desk="$explorer\HideDesktopIcons\NewStartPanel"
     $build=[int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber
     switch -Regex ($key){
-        '^app:(.+)$'{InstallApp $Matches[1];break}
+        '^app:(.+)$'{
+            $appId=$Matches[1]
+            InstallApp $appId
+            if($mode -eq 'install' -and !$control.Cancel -and $appId -eq 'Google.Chrome' -and $tasks -notcontains 'chromeVi'){Set-HBChromeVietnamese}
+            break
+        }
+        '^chromeVi$'{Set-HBChromeVietnamese;break}
+        '^compactTray$'{Set-HBTray $build;break}
         '^canon:(.+)$'{Canon $Matches[1];break}
         '^printpkg:([a-z0-9]+):(\d+)$'{Install-CatalogPrinter $Matches[1] ([int]$Matches[2]);break}
         '^ft:(.+)$'{Feature $Matches[1] ($opt.Disable -contains $key);break}

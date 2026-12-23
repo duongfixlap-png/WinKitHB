@@ -8,11 +8,13 @@ function Warn($s){$script:warning=$true}
 function Get-CimInstance { @{PartOfDomain=$domain} }
 function Get-ItemProperty { @{EditionID=$edition;AllowTelemetry=$prior} }
 function SetValue($path,$name,$value){$script:values[$name]=$value}
+function Get-ItemPropertyValue($LiteralPath,$Name){return $values[$Name]}
 $domain=$false
 foreach($edition in 'Core','Professional','Enterprise','Education'){
     foreach($build in 19045,26100){
         $values=@{};$warning=$false
         Set-HBPrivacy 'diagnosticMin' $build
+        if($warning -or $values.Value -ne 'Deny' -or ($edition -ne 'Core' -and $values.LetAppsGetDiagnosticInfo -ne 2)){throw 'App diagnostics'}
         Set-HBPrivacy 'backgroundOff' $build
         $target=if($edition -in 'Enterprise','Education'){0}else{1}
         if($values.AllowTelemetry -ne $target -or $values.TailoredExperiencesWithDiagnosticDataEnabled -ne 0){throw "Diagnostics $edition"}
@@ -25,6 +27,50 @@ $values=@{};$domain=$true
 Set-HBPrivacy 'diagnosticMin' 26100
 Set-HBPrivacy 'backgroundOff' 26100
 if($values.Count){throw 'Managed device'}
+Set-HBChromeVietnamese
+if($values.Count){throw 'Managed Chrome'}
+$domain=$false
+& {
+    . ([scriptblock]::Create([IO.File]::ReadAllText("$base\src\System.ps1")))
+    function SetValue($path,$name,$value){$script:values[$name]=$value}
+    function InstallApp($id){if($id -ne 'Google.Chrome'){throw 'Package'}}
+    function Test-Path {return $true}
+    function Get-ChildItem { @(@{PSPath='trayApp'},@{PSPath='shell'}) }
+    function Get-ItemProperty($LiteralPath){
+        if($LiteralPath -eq 'shell'){return @{IsPromoted=1;ExecutablePath='C:\Windows\explorer.exe'}}
+        if($LiteralPath -eq 'trayApp'){return @{IsPromoted=1;ExecutablePath='example.exe'}}
+        return @{CurrentBuildNumber=26100}
+    }
+    $control=@{Cancel=$false}
+    foreach($mode in 'cache','refresh','install'){
+        LocalSetup 'app:Google.Chrome'
+        if(($mode -eq 'install') -ne ($values.ApplicationLocaleValue -eq 'vi')){throw "Chrome $mode"}
+    }
+    Set-HBTray 19045
+    if($values.EnableAutoTray -ne 1 -or $values.DisableNotificationCenter -ne 1 -or $values.ContainsKey('IsPromoted')){throw 'Windows 10 tray'}
+    LocalSetup 'compactTray'
+    if($values.IsPromoted -ne 0 -or $values.ShowNotificationIcon -ne 0){throw 'Windows 11 tray'}
+    . ([scriptblock]::Create([IO.File]::ReadAllText("$base\src\StoreSetup.ps1")))
+    $items=foreach($id in 'MSEdge','Microsoft.Copilot_8wekyb3d8bbwe!App','Explorer'){
+        $entry=[pscustomobject]@{Name=$id;Path=$id;Pinned=$true}
+        $entry|Add-Member ScriptMethod Verbs {
+            if($this.Pinned){
+                $verb=[pscustomobject]@{Name='Unpin from &taskbar';Target=$this}
+                $verb|Add-Member ScriptMethod DoIt {$this.Target.Pinned=$false}
+                $verb
+            }
+        }
+        $entry
+    }
+    $fakeShell=[pscustomobject]@{}
+    $fakeShell|Add-Member ScriptMethod Namespace {return $this}
+    $fakeShell|Add-Member ScriptMethod Items {return $items}
+    $fakeShell|Add-Member ScriptMethod ParseName {param($id) $items|Where-Object Path -eq $id}
+    function New-Object($ComObject){if($ComObject -ne 'Shell.Application'){throw 'Shell'};return $fakeShell}
+    function Start-Sleep {}
+    Optimize-HBPins
+    if($items[0].Pinned -or $items[1].Pinned -or !$items[2].Pinned -or $values.ShowCopilotButton -ne 0){throw 'Pins'}
+}
 $domain=$false;$prior=0;$edition='Professional'
 Set-HBPrivacy 'diagnosticMin' 26100
 if($values.ContainsKey('AllowTelemetry')){throw 'Overrode stricter setting'}
