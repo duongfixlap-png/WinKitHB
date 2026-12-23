@@ -89,6 +89,7 @@ partial class MainWindow {
                 Add(stats,Txt(kb<=0?"—":kb>=1048576?(kb/1048576d).ToString("0.##")+" GB":(kb/1024d).ToString("0.#")+" MB",13,ink,true));
                 Add(stats,Txt(date==""?"—":date,12,grey));
                 var tag=cb.IsEnabled?((bool)h["Auto"]?"Tự động":"Có hộp thoại"):(bool)h["Locked"]?"Chỉ xem":"Quyền thường";
+                if(h["Guided"] is true)tag=cb.IsEnabled?"Cần xác nhận":"Gỡ qua Windows";
                 var badge=Add(row,Box(Txt(tag,12,ink,true),cb.IsEnabled?pale:wash,6,6),Dock.Right);
                 badge.VerticalAlignment=VerticalAlignment.Center;badge.Margin=M(6,0,15);
                 var body=Add(row,Stack());
@@ -107,6 +108,7 @@ partial class MainWindow {
         Add(actions,Btn("Bỏ chọn",()=>{selected.Clear();Draw();}));
         Add(actions,Btn("Gỡ bộ Office cũ",()=>Begin(true)));
         Add(actions,Btn("Mở cài đặt Windows",()=>Open("ms-settings:appsfeatures"))).ToolTip="Mở danh sách ứng dụng trong Windows";
+        Add(actions,Btn("Programs and Features",()=>Sys("control.exe","appwiz.cpl")));
         if(removedApps.Count>0)Add(actions,Btn("Quét tệp sót",ReviewRemnants));
         search.TextChanged+=(s,e)=>{appFilter=search.Text;Draw();};
         kind.SelectionChanged+=(s,e)=>Draw();sort.SelectionChanged+=(s,e)=>Draw();

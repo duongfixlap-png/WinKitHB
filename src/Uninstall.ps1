@@ -3,14 +3,15 @@
     $v=Get-ItemProperty -LiteralPath $path
     if(!$v.DisplayName -or $v.SystemComponent -eq 1 -or $v.ParentKeyName -or $v.ReleaseType -match 'Update|Hotfix'){return}
     $msi=$id -match '^\{[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\}$' -and ($v.WindowsInstaller -eq 1 -or $v.UninstallString -match '^msiexec(\.exe)?\s')
-    $cmd=if($msi){$id}elseif($v.QuietUninstallString){$v.QuietUninstallString}else{$v.UninstallString}
+    $guided=$v.DisplayName -match '^\s*360\s*Total\s*Security\b'
+    $cmd=if($msi){$id}elseif($guided){$v.UninstallString}elseif($v.QuietUninstallString){$v.QuietUninstallString}else{$v.UninstallString}
     $kind=if($msi){'MSI'}else{'EXE'}
     $date=[datetime]::MinValue
     $stamp=if([datetime]::TryParseExact([string]$v.InstallDate,'yyyyMMdd',[cultureinfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$date)){$date.ToString('yyyy-MM-dd')}else{''}
     $kb=0L
     [void][long]::TryParse([string]$v.EstimatedSize,[ref]$kb)
     @{Name=[string]$v.DisplayName;Vendor=[string]$v.Publisher;Version=[string]$v.DisplayVersion;Date=$stamp;KB=$kb;Kind=$kind;Id=$id;Path=$path;User=$user;Cmd=[string]$cmd;Auto=[bool]($msi -or $v.QuietUninstallString);Locked=[bool]($v.NoRemove -eq 1 -or !$cmd)
-      Normal=[string]$v.UninstallString;Icon=[string]$v.DisplayIcon;Location=[string]$v.InstallLocation}
+      Guided=[bool]$guided;Normal=[string]$v.UninstallString;Icon=[string]$v.DisplayIcon;Location=[string]$v.InstallLocation}
 }
 function Read-Inventory {
     foreach($base in 'HKLM:\Software','HKLM:\Software\WOW6432Node','HKCU:\Software','HKCU:\Software\WOW6432Node'){
@@ -135,11 +136,22 @@ function Remove-SelectedApp($item){
     $current=Read-DesktopApp $item.Path $item.Id $item.User
     if(!$current -or $item.Name -cne $current.Name -or $item.Version -cne $current.Version -or $item.Cmd -cne $current.Cmd -or $item.Kind -ne $current.Kind){throw 'Danh sách đã thay đổi. Vui lòng quét lại.'}
     if($req.InteractiveRemoval -and $item.Normal -cne $current.Normal){throw 'Lệnh gỡ đã thay đổi. Quét lại danh sách.'}
-    $command=Get-RemovalCommand $current ([bool]$req.InteractiveRemoval)
+    if($current.Guided){
+        if($current.Kind -eq 'EXE' -and (!$current.Normal -or $current.Normal -match '(?i)\s[/-](S|silent|verysilent|quiet|qn)\b')){
+            throw 'Không có lệnh gỡ có giao diện. Mở Programs and Features và chọn 360 Total Security.'
+        }
+        Log '360 Total Security • Hoàn tất hộp thoại của hãng bằng Continue → Yes. Sau đó khởi động lại và quét lại ứng dụng.'
+    }
+    $command=Get-RemovalCommand $current ($current.Guided -or [bool]$req.InteractiveRemoval)
     $files=@(Get-RemovalFiles $current $command[0] | Select-Object -Unique)
     Log "Chạy trình gỡ • $($command[0])"
     Exec $command[0] $command[1]
     if(!(Wait-Removal $current $files)){return}
+    if($current.Guided){
+        RestartNeeded
+        Warn 'Trình gỡ 360 đã kết thúc. Khởi động lại rồi chọn Quét lại ứng dụng để xác nhận kết quả.'
+        return
+    }
     Log "Đã xác nhận gỡ • $($current.Name)"
     [void]$req.Removed.Add($current)
 }

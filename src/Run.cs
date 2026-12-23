@@ -89,6 +89,7 @@ partial class MainWindow {
         if(install&&Has("office"))notice+="\nXác nhận chạy đồng nghĩa với đồng ý điều khoản cấp phép Microsoft Office để cài tự động. Lưu tài liệu và đóng Office trước.";
         if(which.Any(j=>j.Target!=null))notice+="\nCó thể mất dữ liệu và cài đặt của ứng dụng. Đóng chương trình trước khi gỡ. Một số trình gỡ sẽ hỏi thêm.";
         if(which.Any(j=>j.Target?["Interactive"] is true))notice+="\nƯu tiên trình gỡ có giao diện. Hoàn tất các bước trong hộp thoại của ứng dụng.";
+        if(which.Any(j=>j.Target?["Guided"] is true))notice+="\n360 Total Security cần xác nhận trực tiếp trong trình gỡ của hãng (Continue → Yes). Lưu tài liệu và khởi động lại sau khi gỡ.";
         if(Has("removePoint"))notice+="\nNếu không tạo được điểm khôi phục mới, WinKit sẽ dừng trước khi gỡ.";
         if(Has("setupUac"))notice+="\nTắt UAC cho toàn máy sau khi khởi động lại. Ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Chỉ xác nhận khi chủ máy đồng ý. Giữ nguyên BitLocker.";
         if(Has("queue"))notice+="\nHủy toàn bộ lệnh chờ của "+opts["Printer"]+".";

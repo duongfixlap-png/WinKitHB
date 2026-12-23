@@ -84,6 +84,23 @@ Invoke-Fixture 'fail|uninstall:1'
 $req.Targets['uninstall:1'].Normal=$normal
 Invoke-Fixture 'done|uninstall:1'
 if($req.Calls[-1] -ne 'C:\Demo Suite\remove.exe /normal'){throw 'Interactive command mismatch'}
+$req.InteractiveRemoval=$false
+$req.Fixtures.exe=@{DisplayName='360 Total Security';DisplayVersion='1';QuietUninstallString=$exe;UninstallString=$normal}
+$target=$req.Targets['uninstall:1']
+$target.Name='360 Total Security'
+$target.Cmd=$normal
+$req.Stuck=$true
+Invoke-Fixture 'warn|uninstall:1'
+if($req.Calls[-1] -ne 'C:\Demo Suite\remove.exe /normal'){throw 'Expected vendor dialog'}
+$req.Stuck=$false
+$prior=$req.Removed.Count
+Invoke-Fixture 'warn|uninstall:1'
+if($req.Removed.Count -ne $prior){throw 'Premature confirmation before restart'}
+$count=$req.Calls.Count
+$req.Fixtures.exe=@{DisplayName='360 Total Security';DisplayVersion='1';QuietUninstallString=$exe}
+$target.Cmd=$exe
+Invoke-Fixture 'fail|uninstall:1'
+if($count -ne $req.Calls.Count){throw 'Silent-only command dispatched'}
 $req.Tasks=@('officePurge')
 $req.OfficeLeft=$true
 Invoke-Fixture 'warn|officePurge'
