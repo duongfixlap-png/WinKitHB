@@ -152,7 +152,12 @@ function LocalSetup($key){
             }
             break
         }
-        '^remove:(.+)$'{Get-AppxPackage -Name $Matches[1]|Remove-AppxPackage;break}
+        '^remove:(.+)$'{
+            $packageName=$Matches[1]
+            Get-AppxPackage -Name $packageName -ErrorAction Stop | Remove-AppxPackage -ErrorAction Stop
+            if(Get-AppxPackage -Name $packageName -ErrorAction Stop){Warn "Vẫn còn gói Store • $packageName"}
+            break
+        }
         '^scan$'{Scan;break}
         '^winpatch$'{Install-HBWindowsUpdates;break}
         '^wu$'{InstallDrivers '' ($tasks -contains 'optional');break}

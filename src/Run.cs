@@ -88,6 +88,7 @@ partial class MainWindow {
         if(Has("officePurge"))notice+="\nGỡ toàn bộ Office Click-to-Run, kể cả Project, Visio và mọi ngôn ngữ. Lưu tài liệu và đóng ứng dụng Office trước. Bộ MSI cũ cần gỡ riêng.";
         if(install&&Has("office"))notice+="\nXác nhận chạy đồng nghĩa với đồng ý điều khoản cấp phép Microsoft Office để cài tự động. Lưu tài liệu và đóng Office trước.";
         if(which.Any(j=>j.Target!=null))notice+="\nCó thể mất dữ liệu và cài đặt của ứng dụng. Đóng chương trình trước khi gỡ. Một số trình gỡ sẽ hỏi thêm.";
+        if(which.Any(j=>j.Target?["Interactive"] is true))notice+="\nƯu tiên trình gỡ có giao diện. Hoàn tất các bước trong hộp thoại của ứng dụng.";
         if(Has("removePoint"))notice+="\nNếu không tạo được điểm khôi phục mới, WinKit sẽ dừng trước khi gỡ.";
         if(Has("setupUac"))notice+="\nTắt UAC cho toàn máy sau khi khởi động lại. Ứng dụng của quản trị viên có thể thay đổi hệ thống mà không cần hỏi. Chỉ xác nhận khi chủ máy đồng ý. Giữ nguyên BitLocker.";
         if(Has("queue"))notice+="\nHủy toàn bộ lệnh chờ của "+opts["Printer"]+".";
@@ -127,6 +128,7 @@ partial class MainWindow {
             var targets=new Hashtable();
             foreach(var j in which)if(j.Target!=null)targets.Add(j.Id,j.Target);
             req["Targets"]=targets;req["Admin"]=Admin;req["Removed"]=removedApps;
+            req["InteractiveRemoval"]=which.Any(j=>j.Target?["Interactive"] is true);
         }
         req["ConfirmedSetup"]=confirmedSetup;
         req["ConfirmRestoreOff"]=mode=="install"&&Admin&&pass==0&&which.Any(j=>j.Id=="restoreOff");
@@ -150,7 +152,7 @@ partial class MainWindow {
             var job=running.FirstOrDefault(j=>j.Id==value);
             if(job==null)continue;
             if(k=="start"){taskName=job.Name;Note("› "+taskName);}
-            else{statuses[value]=k;finished++;Note((k=="done"?"✓ ":k=="warn"?"△ Cần kiểm tra · ":"✕ Lỗi · ")+job.Name);SaveResume();}
+            else{statuses[value]=k;finished++;Note((k=="done"?(lastMode=="preview"?"Chạy thử, chưa thực hiện · ":"✓ "):k=="warn"?"△ Cần kiểm tra · ":"✕ Lỗi · ")+job.Name);SaveResume();}
         }
         if(progress!=null){progress.Text=finished+" / "+running.Length+"    "+taskName;bar.Value=finished;}
     }
@@ -161,6 +163,7 @@ partial class MainWindow {
         int count=statuses.Values.Count(x=>x=="done");
         bool waiting=restart&&!stopped&&running.Any(j=>j.Id=="setupManual")&&!statuses.ContainsKey("setupManual");
         taskName=(stopped?"Đã dừng":waiting?"Chờ khởi động lại":lastMode=="preview"?"Kết thúc chạy thử":"Kết thúc")+"   ·   "+count+" xong   ·   "+(finished-count)+" cần xem lại"+(finished<running.Length?"   ·   "+(running.Length-finished)+" chưa chạy":"");
+        if(lastMode=="preview"&&running.Any(j=>j.Group=="uninstall"))taskName="Chạy thử • chưa gỡ ứng dụng nào";
         Note(taskName);
         if(restart)Note("Cần khởi động lại.");
         restartReady=restart&&lastMode=="install";
@@ -202,13 +205,14 @@ partial class MainWindow {
         if(busy)Add(footer,Btn("Dừng sau bước này",()=>{control["Cancel"]=true;Note("Đang chờ dừng an toàn…");},"primary"),Dock.Right);
         else{
             Add(footer,Btn("Trang chính",()=>Render("home"),"primary"),Dock.Right);
+            if(running.Any(j=>j.Group=="uninstall"))Add(footer,Btn("Quét lại ứng dụng",()=>Render("uninstall"),"soft"),Dock.Right);
             if(removedApps.Count>0)Add(footer,Btn("Quét tệp sót",ReviewRemnants,"soft"),Dock.Right);
             if(running.Any(j=>j.Id=="officePurge")&&lastMode=="install"&&statuses.TryGetValue("officePurge",out var result)&&result=="done")
                 Add(footer,Btn("Cài Office",()=>Render("office"),"soft"),Dock.Right);
             var retry=running.Where(j=>j.Group!="uninstall"&&j.Id!="setupUac"&&(!statuses.ContainsKey(j.Id)||statuses[j.Id]!="done")).ToArray();
             if(retry.Any(j=>j.Id=="setupManual"))retry=running.Where(j=>retry.Contains(j)||j.Group=="drivers"||j.Id=="pending").ToArray();
             if(retry.Length>0&&!(restartReady&&retry.Any(j=>j.Id=="setupManual")))Add(footer,Btn("Thử lại mục lỗi",()=>{if(lastMode=="preview")Start(retry,"preview",false);else Confirm(retry,lastMode);}),Dock.Right);
-            if(previous!="home")Add(footer,Btn("Quay lại",()=>Render(previous)),Dock.Right);
+            if(previous!="home"&&previous!="uninstall")Add(footer,Btn("Quay lại",()=>Render(previous)),Dock.Right);
         }
         Add(footer,Btn("Xuất báo cáo",()=>{
             var f=new SaveFileDialog{FileName="HB-"+DateTime.Now.ToString("yyyyMMdd-HHmm")+".txt",Filter="Báo cáo|*.txt"};

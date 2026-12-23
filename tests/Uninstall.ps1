@@ -8,15 +8,20 @@ function Get-ItemProperty($LiteralPath){
     $req.Fixtures[$LiteralPath]
 }
 function Test-Path($LiteralPath){$req.Fixtures.ContainsKey($LiteralPath)}
+function Start-Sleep {}
+function Get-RemovalFiles($item,$program){
+    if($item.Kind -eq 'EXE' -and !$req.NoEvidence){return $req.File}
+}
 function Get-AppxPackage {if($req.Store){@{PackageFullName='Fixture_1';NonRemovable=$false}}}
 function Remove-AppxPackage($Package){if($Package -ne 'Fixture_1'){throw 'Wrong package'};$req.Store=$false}
 function Exec($file,$arguments){
     [void]$req.Calls.Add("$file $arguments")
     if($file -eq 'msiexec.exe'){$req.Fixtures.Remove('msi')}
-    if($file -eq 'C:\Demo Suite\remove.exe'){$req.Fixtures.Remove('exe')}
+    if($file -eq 'C:\Demo Suite\remove.exe' -and !$req.Stuck){$req.Fixtures.Remove('exe')}
     if($arguments -like '/configure*'){$req.Xml=[IO.File]::ReadAllText("$work\RemoveOffice.xml")}
 }
 function GetPackage {'fixture.exe'}
+function Get-OfficeProgramFiles {if($req.OfficeLeft){'C:\Fixture\WINWORD.EXE'}}
 function TrustedSetup {}
 function Checkpoint-Computer($Description){if(!$req.Block){$req.Point=$Description}}
 function Get-ComputerRestorePoint {@{Description=$req.Point}}
@@ -55,7 +60,31 @@ $req.Mode='preview'
 Invoke-Fixture 'done|uninstall:1'
 if($req.Calls.Count){throw 'Unexpected mutation'}
 $req.Mode='install'
+$req.File="$base\obj\not-present-fixture.exe"
 $req.Tasks=$batch
 Invoke-Fixture 'done|removePoint,done|uninstall:0,done|uninstall:1,done|uninstall:2,done|officePurge'
 if($req.Store -or $req.Removed.Count -ne 2 -or $req.Calls[0] -ne "msiexec.exe /x $guid /qn /norestart" -or $req.Calls[1] -ne $exe -or ([xml]$req.Xml).Configuration.Remove.All -ne 'TRUE'){throw 'Unexpected action'}
+$req.Tasks=@('uninstall:1')
+$req.Stuck=$true
+$req.Fixtures.exe=@{DisplayName='Demo';DisplayVersion='1';QuietUninstallString=$exe}
+Invoke-Fixture 'warn|uninstall:1'
+$req.Stuck=$false
+$req.File=$PSCommandPath
+Invoke-Fixture 'warn|uninstall:1'
+$req.NoEvidence=$true
+$req.Fixtures.exe=@{DisplayName='Demo';DisplayVersion='1';QuietUninstallString=$exe}
+Invoke-Fixture 'warn|uninstall:1'
+if($req.Removed.Count -ne 2){throw 'Unverified entry was offered for cleanup'}
+$req.InteractiveRemoval=$true
+$req.NoEvidence=$false
+$req.File="$base\obj\not-present-fixture.exe"
+$normal='"C:\Demo Suite\remove.exe" /normal'
+$req.Fixtures.exe=@{DisplayName='Demo';DisplayVersion='1';QuietUninstallString=$exe;UninstallString=$normal}
+Invoke-Fixture 'fail|uninstall:1'
+$req.Targets['uninstall:1'].Normal=$normal
+Invoke-Fixture 'done|uninstall:1'
+if($req.Calls[-1] -ne 'C:\Demo Suite\remove.exe /normal'){throw 'Interactive command mismatch'}
+$req.Tasks=@('officePurge')
+$req.OfficeLeft=$true
+Invoke-Fixture 'warn|officePurge'
 'Uninstall engine fixtures OK'

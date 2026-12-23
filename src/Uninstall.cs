@@ -38,6 +38,8 @@ partial class MainWindow {
         Add(main,Box(list,white,10,4,true));
         var data=new List<Hashtable>();
         var selected=new HashSet<Hashtable>();
+        var interactive=Add(actions,Check("Gỡ có hộp thoại",false,v=>{}));
+        interactive.ToolTip="Ưu tiên trình gỡ có giao diện khi gỡ tự động chưa thành công.";
         var restore=Add(footer,Check("Tạo điểm khôi phục",Admin,v=>{}),Dock.Left);
         restore.ToolTip="Cần quyền quản trị. Nếu Windows không tạo được điểm mới, WinKit sẽ dừng trước khi gỡ.";
         bool CanSelect(Hashtable h)=>!(bool)h["Locked"]&&!(Admin&&(bool)h["User"]&&Val(h,"Kind")=="EXE");
@@ -46,6 +48,7 @@ partial class MainWindow {
             if(restore.IsChecked==true)plan.Add(new Job("removePoint","Tạo điểm khôi phục hệ thống","uninstall"));
             if(office)plan.Add(new Job("officePurge","Gỡ toàn bộ Office Click-to-Run bằng Microsoft ODT","uninstall"));
             else foreach(var h in data.Where(selected.Contains)){
+                h["Interactive"]=interactive.IsChecked==true;
                 var label=Val(h,"Name")+"   "+Val(h,"Version")+"  ·  "+Val(h,"Kind")+"  ·  "+((bool)h["User"]?"cá nhân":"toàn máy");
                 plan.Add(new Job("uninstall:"+plan.Count,"Gỡ "+label,"uninstall"){Target=h});
             }
