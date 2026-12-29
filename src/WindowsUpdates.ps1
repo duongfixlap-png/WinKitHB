@@ -34,8 +34,8 @@ function Test-HBStandardPatch($patch){
 function Test-HBDriver($u,$optional,$printer,$assigned=$false){
     if(Test-HBExcludedUpdate $u){return $false}
     $info="$($u.Title) $($u.DriverClass) $($u.DriverModel) $($u.DriverHardwareID)"
-    if($u.IsHidden -or $u.IsInstalled -or $info -match 'preview|insider'){return $false}
-    if($u.DriverClass -notmatch '^(Net|NetService|Display|System|Extension|Media|AudioEndpoint|AudioProcessingObject|Bluetooth|Printer|PrintQueue|Camera|Image|HIDClass|Keyboard|Mouse|Monitor|USB|USBDevice|SoftwareComponent|SCSIAdapter|HDC|DiskDrive|Ports|Sensor|Biometric|SmartCardReader|SDHost|WPD|Modem|SecurityDevices)$' -or !$u.DriverHardwareID){return $false}
+    if($u.IsHidden -or $u.IsInstalled -or (!$optional -and $info -match 'preview|insider')){return $false}
+    if([string]::IsNullOrWhiteSpace($u.DriverClass) -or [string]::IsNullOrWhiteSpace($u.DriverHardwareID)){return $false}
     if($printer){return ($info -match 'Canon' -and $info -match $printer)}
     return ($optional -or $u.IsDownloaded -or (!$u.BrowseOnly -and ($assigned -or $u.AutoSelectOnWebSites -or $u.IsMandatory)))
 }
@@ -65,6 +65,15 @@ function Find-HBPatches($session,$kind='Software',$optional=$false,$printer=''){
                 foreach($item in $auto.Updates){if($item.Identity.UpdateID){$assigned[$item.Identity.UpdateID]=$true}}
                 $candidates+=@($auto.Updates)
             }catch{Warn "Không kiểm tra được đầy đủ driver tự động • $($_.Exception.Message)"}
+            if($optional -and !$control.Cancel){
+                try{
+                    $extra=$search.Search("$criteria and BrowseOnly=1")
+                    if($extra.ResultCode -notin 2,3){throw "Mã quét $($extra.ResultCode)"}
+                    if($extra.ResultCode -eq 3){Warn 'Chỉ quét được một phần driver tùy chọn.'}
+                    $candidates+=@($extra.Updates)
+                    Log "Windows Update trả về $($extra.Updates.Count) driver tùy chọn trước khi lọc gói trùng, BIOS và firmware."
+                }catch{Warn "Chưa xác minh được driver tùy chọn • $($_.Exception.Message)"}
+            }
         }
         $count=0
         foreach($patch in $candidates){
@@ -90,8 +99,8 @@ function Find-HBPatches($session,$kind='Software',$optional=$false,$printer=''){
                     $seen[$uid]=$patch
                     'chưa tải đủ và chưa được chọn tự động'
                 }elseif($kind -eq 'Driver'){
-                    if($patch.IsDownloaded -and !$patch.IsInstalled -and !$patch.IsHidden -and $patch.Title -notmatch 'preview|insider'){
-                        Warn "Driver đã tải cần kiểm tra riêng • $($patch.Title) • $($patch.DriverClass) $($patch.DriverHardwareID)"
+                    if(($optional -or $patch.IsDownloaded) -and !$patch.IsInstalled -and !$patch.IsHidden -and ($optional -or $patch.Title -notmatch 'preview|insider')){
+                        Warn "Driver cần kiểm tra riêng • $($patch.Title) • $($patch.DriverClass) $($patch.DriverHardwareID)"
                     }
                     "driver ngoài phạm vi • $($patch.DriverClass) $($patch.DriverHardwareID)"
                 }else{'ngoài phạm vi'}

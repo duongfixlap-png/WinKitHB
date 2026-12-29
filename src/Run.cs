@@ -83,6 +83,7 @@ partial class MainWindow {
         if(Has("restoreOff"))notice+="\nTắt System Restore trên ổ Windows nếu chưa có điểm khôi phục. Máy sẽ không tạo được điểm mới cho đến khi bật lại.";
         if(Has("winpatch")||Has("wu")||Has("optional"))notice+="\nCó thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.";
         if(Has("wu")&&!Has("optional"))notice+="\nCài cả driver tùy chọn đã tải đủ trên máy. Bỏ qua BIOS và firmware.";
+        if(Has("optional"))notice+="\nTự tải và cài cả driver tùy chọn từ Windows Update. Có thể thay driver hiện tại. Bỏ qua BIOS và firmware.";
         if(Has("setupManual"))notice+="\nKhi hết bản vá và driver phù hợp, Windows Update sẽ hỏi trước khi tải trên máy Pro trở lên không bị quản lý. Giữ USB đến khi bàn giao xong.";
         if(Tech&&install&&(Page=="home"||Page=="drivers"))notice+="\nGiữ USB để WinKit chạy tiếp sau khi khởi động lại và đăng nhập, tối đa 3 lần.";
         if(Has("client"))notice+="\nĐể lại HoTroHB.exe và lối tắt trên Desktop của "+Environment.UserName+".";

@@ -2,7 +2,7 @@
 winpatch|Cài bản vá Windows và .NET|Quét lại sau từng lượt. Có thể bật Windows Update và BITS ở chế độ Thủ công trên máy ngoài miền.|BOKG
 scan|Quét thiết bị thiếu driver|Ghi mã lỗi và mã phần cứng vào kết quả.|BOKG
 wu|Cài driver đề xuất và đang chờ|Gồm cả driver tùy chọn đã tải đầy đủ. Loại trừ firmware và BIOS.|BOKG
-optional|Thêm driver tùy chọn|Chỉ dùng khi cần. Có thể thay driver hiện tại.
+optional|Tự tải và cài cả driver tùy chọn|Tải từ Windows Update kể cả khi máy chưa có sẵn gói. Có thể thay driver hiện tại. Bỏ qua BIOS và firmware.|BOKG
 rescan|Quét lại sau khi cài|Tìm thiết bị còn lỗi để kiểm tra tiếp.|BOKG
 #features|Windows Features|Chọn bật hoặc tắt theo từng mục. Bỏ chọn để giữ nguyên. Một số tính năng cần tải từ Microsoft hoặc khởi động lại.
 ft:Printing-PrintToPDFServices-Features|Microsoft Print to PDF|In tài liệu ra tệp PDF.|BOKG

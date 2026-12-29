@@ -114,6 +114,44 @@ foreach($scenario in 'local','both','unloaded','cache','older','assignedOnly','u
     Invoke-HBPatchRounds $fake 'Driver'
     if($driverInstalls -ne 1 -or $script:warning){throw 'Pending driver installation and rescan'}
 }
+& {
+    $driver=$unloaded.Clone()
+    $driver.DriverClass='USBConnectorManager'
+    $driver.EulaAccepted=$true
+    $bios=$firmware.Clone()
+    $bios.IsDownloaded=$false
+    $script:trace=''
+    $script:warning=$false
+    $searcher|Add-Member -Force ScriptMethod Search {param($criteria)
+        if($this.Online -and $criteria -match 'BrowseOnly=1' -and !$driver.IsInstalled){
+            return @{ResultCode=2;Updates=@($driver,$bios,$driver)}
+        }
+        return @{ResultCode=2;Updates=@()}
+    }
+    $download=[pscustomobject]@{Updates=$null}
+    $download|Add-Member ScriptMethod Download {
+        if($this.Updates.Count -ne 1 -or $this.Updates[0].Identity.UpdateID -ne 'win11'){throw 'Wrong download'}
+        $this.Updates[0].IsDownloaded=$true
+        $script:trace+='D'
+    }
+    $installer=[pscustomobject]@{Updates=$null;AllowSourcePrompts=$true}
+    $installer|Add-Member ScriptMethod Install {
+        if(!$this.Updates[0].IsDownloaded){throw 'Download required'}
+        $this.Updates[0].IsInstalled=$true
+        $script:trace+='I'
+        $result=[pscustomobject]@{RebootRequired=$false}
+        $result|Add-Member ScriptMethod GetUpdateResult {return @{ResultCode=2}}
+        return $result
+    }
+    $fake|Add-Member ScriptMethod CreateUpdateDownloader {return $download}
+    $fake|Add-Member ScriptMethod CreateUpdateInstaller {return $installer}
+    function New-Object($ComObject){
+        if($ComObject -ne 'Microsoft.Update.UpdateColl'){throw 'Unexpected COM'}
+        return ,([Collections.ArrayList]::new())
+    }
+    Invoke-HBPatchRounds $fake 'Driver' $true
+    if($script:warning -or $trace -ne 'DI' -or !$driver.IsInstalled -or $bios.IsDownloaded){throw "Optional driver download/install $trace"}
+}
 if(!(Wait-HBInstaller @{IsBusy=$false})){throw 'Installer ready'}
 $timedOut=$false
 try{Wait-HBInstaller @{IsBusy=$true}}catch{$timedOut=$true}

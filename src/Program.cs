@@ -16,7 +16,7 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
-[assembly: AssemblyVersion("1.0.0.26")]
+[assembly: AssemblyVersion("1.0.0.27")]
 
 namespace HB {
 internal sealed class Job {
@@ -30,6 +30,7 @@ internal sealed class Job {
 }
 internal class Package { public string key{get;set;} public string name{get;set;} public string version{get;set;} public string type{get;set;} }
 internal class Plan {
+    public bool DriverChoiceSaved{get;set;}
     public string[] Pick{get;set;}=new string[0];
     public string[] Off{get;set;}=new string[0];
     public string Year{get;set;}="2021";
@@ -110,6 +111,8 @@ partial class MainWindow:Window {
             opts["vni"]=Path.Combine(Root,"Fonts","VNI");opts["abc"]=Path.Combine(Root,"Fonts","TCVN3");opts["fontcustom"]=Path.Combine(Root,"Fonts","Custom");
             Preset(1);
             foreach(var j in jobs)j.Cache=j.Download&&j.Selected;
+        }else{
+            foreach(var j in jobs.Where(j=>j.Id=="wu"||j.Id=="optional"||j.Id=="rescan"))j.Selected=true;
         }
         if(jobs.GroupBy(j=>j.Id).Any(g=>g.Count()>1))throw new Exception("Trùng mã công việc.");
     }
@@ -122,9 +125,10 @@ partial class MainWindow:Window {
         foreach(var j in jobs){j.Selected=j.Defaults.Contains(c);j.Disabled=false;}
         Profile=n;
     }
-    Plan Current()=>new Plan{Pick=jobs.Where(j=>j.Selected).Select(j=>j.Id).ToArray(),Off=jobs.Where(j=>j.Disabled).Select(j=>j.Id).ToArray(),Year=(string)opts["Year"],Language=(string)opts["Language"],Arch=(string)opts["Arch"],Edition=(string)opts["Edition"],AutoKey=(bool)opts["AutoKey"],Leave=leave};
+    Plan Current()=>new Plan{DriverChoiceSaved=true,Pick=jobs.Where(j=>j.Selected).Select(j=>j.Id).ToArray(),Off=jobs.Where(j=>j.Disabled).Select(j=>j.Id).ToArray(),Year=(string)opts["Year"],Language=(string)opts["Language"],Arch=(string)opts["Arch"],Edition=(string)opts["Edition"],AutoKey=(bool)opts["AutoKey"],Leave=leave};
     void Apply(Plan p){
         foreach(var j in jobs){j.Selected=p.Pick.Contains(j.Id);j.Disabled=p.Off.Contains(j.Id);}
+        if(!p.DriverChoiceSaved&&p.Pick.Contains("wu"))jobs.Single(j=>j.Id=="optional").Selected=true;
         opts["Year"]=p.Year;opts["Language"]=p.Language;opts["Arch"]=p.Arch;opts["Edition"]=p.Edition;opts["AutoKey"]=p.AutoKey;leave=p.Leave;Profile=4;
     }
     bool CanDeliver(string page)=>Tech&&new[]{"home","apps","office","drivers","canon","fonts","runtime","features"}.Contains(page);
@@ -204,6 +208,13 @@ partial class MainWindow:Window {
                 }
                 output.Add("Restart UI OK");
                 var setup=window.JobsFor("home");
+                if(!window.JobsFor("drivers").Any(j=>j.Id=="optional"))throw new Exception("Thiếu driver tùy chọn mặc định");
+                var original=window.Current();
+                window.Apply(new Plan{Pick=new[]{"wu"}});
+                if(!window.JobsFor("drivers").Any(j=>j.Id=="optional"))throw new Exception("Thiếu driver tùy chọn trong cấu hình cũ");
+                window.Apply(new Plan{DriverChoiceSaved=true,Pick=new[]{"wu"}});
+                if(window.JobsFor("drivers").Any(j=>j.Id=="optional"))throw new Exception("Sai lựa chọn driver đã lưu");
+                window.Apply(original);
 #if TECH
                 Wallpaper.TestImages();
                 output.Add("Windows 10 / 11 wallpaper resources OK");
@@ -229,7 +240,7 @@ partial class MainWindow:Window {
                         window.Preset(profile);
                         var plan=window.JobsFor("home");
                         var order=plan.Select(j=>j.Id).ToList();
-                        var sequence=new[]{"wu","winpatch","rescan","setupUac","pending","setupManual","cleanPins","compactTray","info","client"};
+                        var sequence=new[]{"wu","optional","winpatch","rescan","setupUac","pending","setupManual","cleanPins","compactTray","info","client"};
                         if(!order.Where(sequence.Contains).SequenceEqual(sequence))throw new Exception("Sai thứ tự kiểm tra Windows Update và bàn giao");
                         if(plan.Count(j=>j.Id=="canon:2900")!=1)throw new Exception("Thiếu driver Canon 2900");
                         if(plan.Count(j=>j.Id=="region")!=1||plan.Count(j=>j.Id=="timesync")!=1)throw new Exception("Thiếu cấu hình vùng hoặc đồng bộ giờ");

@@ -168,7 +168,12 @@ function LocalSetup($key){
         '^scan$'{Scan;break}
         '^winpatch$'{Install-HBWindowsUpdates;break}
         '^wu$'{InstallDrivers '' ($tasks -contains 'optional');break}
-        '^optional$'{if($tasks -notcontains 'wu'){InstallDrivers '' $true};break}
+        '^optional$'{
+            if($tasks -notcontains 'wu'){InstallDrivers '' $true}
+            elseif($setupResults['wu'] -ne $true){Warn 'Lượt cài chung chưa xác minh hết driver tùy chọn.'}
+            else{Log 'Đã kiểm tra driver tùy chọn trong lượt cài chung.'}
+            break
+        }
         '^rescan$'{
             if(!$control.Cancel -and ($tasks -contains 'wu' -or $tasks -contains 'optional' -or $tasks -contains 'winpatch')){
                 Log 'Kiểm tra cuối • quét lại các nhóm Windows Update đã chọn.'

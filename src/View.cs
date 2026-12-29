@@ -251,8 +251,8 @@ partial class MainWindow {
         var note=Add(main,Box(Txt(desc,13,ink),pale,9,12));note.Margin=M(0,0,0,9);
         var js=jobs.Where(j=>p=="cache"?j.Download:j.Group==p).ToArray();
         if(p=="canon")Add(main,Txt(CaptStatus(),14,ink,true)).Margin=M(0,0,0,8);
-        if(p=="drivers")Add(main,Btn("Cài bản vá và driver đang chờ",()=>{
-            var ids=new[]{"winpatch","wu","rescan","pending"};
+        if(p=="drivers")Add(main,Btn("Cài bản vá và driver, gồm cả driver tùy chọn",()=>{
+            var ids=new[]{"winpatch","wu","optional","rescan","pending"};
             Confirm(ids.Select(id=>jobs.Single(j=>j.Id==id)).ToArray(),"install");
         },"soft")).Margin=M(0,0,0,9);
         if(p=="office")Add(main,Btn("Gỡ Office cũ trước khi cài",()=>{appFilter="Office";Render("uninstall");},"soft")).Margin=M(0,0,0,9);
