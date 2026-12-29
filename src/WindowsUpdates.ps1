@@ -37,7 +37,7 @@ function Test-HBDriver($u,$optional,$printer,$assigned=$false){
     if($u.IsHidden -or $u.IsInstalled -or $info -match 'preview|insider'){return $false}
     if($u.DriverClass -notmatch '^(Net|NetService|Display|System|Extension|Media|AudioEndpoint|AudioProcessingObject|Bluetooth|Printer|PrintQueue|Camera|Image|HIDClass|Keyboard|Mouse|Monitor|USB|USBDevice|SoftwareComponent|SCSIAdapter|HDC|DiskDrive|Ports|Sensor|Biometric|SmartCardReader|SDHost|WPD|Modem|SecurityDevices)$' -or !$u.DriverHardwareID){return $false}
     if($printer){return ($info -match 'Canon' -and $info -match $printer)}
-    return ($optional -or (!$u.BrowseOnly -and ($assigned -or $u.IsDownloaded -or $u.AutoSelectOnWebSites -or $u.IsMandatory)))
+    return ($optional -or $u.IsDownloaded -or (!$u.BrowseOnly -and ($assigned -or $u.AutoSelectOnWebSites -or $u.IsMandatory)))
 }
 function Find-HBPatches($session,$kind='Software',$optional=$false,$printer=''){
     $criteria="IsInstalled=0 and IsHidden=0 and Type='$kind'"
@@ -56,25 +56,45 @@ function Find-HBPatches($session,$kind='Software',$optional=$false,$printer=''){
             Warn "Không xác minh được $kind $source • $($_.Exception.Message)"
             continue
         }
-        if($online -and $kind -eq 'Driver' -and !$optional -and !$printer -and $scan.Updates.Count){
+        $candidates=@($scan.Updates)
+        if($online -and $kind -eq 'Driver' -and !$printer -and !$control.Cancel){
             try{
                 $auto=$search.Search("$criteria and IsAssigned=1")
-                if($auto.ResultCode -ne 2){throw "Mã quét $($auto.ResultCode)"}
+                if($auto.ResultCode -notin 2,3){throw "Mã quét $($auto.ResultCode)"}
+                if($auto.ResultCode -eq 3){Warn 'Windows chỉ xác minh được một phần driver tự động.'}
                 foreach($item in $auto.Updates){if($item.Identity.UpdateID){$assigned[$item.Identity.UpdateID]=$true}}
+                $candidates+=@($auto.Updates)
             }catch{Warn "Không kiểm tra được đầy đủ driver tự động • $($_.Exception.Message)"}
         }
         $count=0
-        foreach($patch in $scan.Updates){
+        foreach($patch in $candidates){
             if(!$online -and !$patch.IsDownloaded){continue}
             $uid=[string]$patch.Identity.UpdateID
             if(!$uid){if(!(Test-HBExcludedUpdate $patch)){Warn "Thiếu mã cập nhật • $($patch.Title)"};continue}
-            # Prefer the online decision, including exclusions, over stale local revisions.
-            if($seen.ContainsKey($uid)){continue}
-            $seen[$uid]=$true
+            # Only allow a downloaded copy to promote the same safe, previously unselected revision.
+            if($seen.ContainsKey($uid)){
+                $prior=$seen[$uid]
+                if($kind -ne 'Driver' -or !$patch.IsDownloaded -or !$prior -or
+                    $prior.Identity.RevisionNumber -ne $patch.Identity.RevisionNumber -or
+                    $prior.DriverHardwareID -ne $patch.DriverHardwareID -or $prior.DriverClass -ne $patch.DriverClass){continue}
+            }
+            $seen[$uid]=$null
             $eligible=if($kind -eq 'Driver'){Test-HBDriver $patch $optional $printer ($assigned.ContainsKey($uid))}else{Test-HBStandardPatch $patch}
-            if($eligible){$count++;$patch}
+            if($eligible){
+                if($kind -eq 'Driver' -and $patch.IsDownloaded){Log "Driver đã tải $source • $($patch.Title)"}
+                $count++;$patch
+            }
             elseif(!$printer){
-                $why=if(Test-HBExcludedUpdate $patch){'BIOS, firmware hoặc gói chưa loại trừ được firmware'}elseif($kind -eq 'Driver'){"driver tùy chọn hoặc chưa xác định an toàn • $($patch.DriverClass) $($patch.DriverHardwareID)"}else{'ngoài phạm vi'}
+                $why=if(Test-HBExcludedUpdate $patch){'BIOS, firmware hoặc gói chưa loại trừ được firmware'}
+                elseif($kind -eq 'Driver' -and (Test-HBDriver $patch $true '')){
+                    $seen[$uid]=$patch
+                    'chưa tải đủ và chưa được chọn tự động'
+                }elseif($kind -eq 'Driver'){
+                    if($patch.IsDownloaded -and !$patch.IsInstalled -and !$patch.IsHidden -and $patch.Title -notmatch 'preview|insider'){
+                        Warn "Driver đã tải cần kiểm tra riêng • $($patch.Title) • $($patch.DriverClass) $($patch.DriverHardwareID)"
+                    }
+                    "driver ngoài phạm vi • $($patch.DriverClass) $($patch.DriverHardwareID)"
+                }else{'ngoài phạm vi'}
                 Log "Bỏ qua • $($patch.Title) • $why"
             }
         }
@@ -123,7 +143,7 @@ function Invoke-HBPatchRounds($session,$kind='Software',$optional=$false,$printe
     for($round=1;$round -le 6;$round++){
         if($control.Cancel){Warn 'Đã dừng Windows Update.';return}
         Log "Đang quét $label • lượt $round"
-        $updates=@(Find-HBPatches $session $kind $optional $printer | Sort-Object -Property IsDownloaded -Descending)
+        $updates=@(Find-HBPatches $session $kind $optional $printer | Sort-Object -Property @{Expression={[int][bool]$_.IsDownloaded};Descending=$true},@{Expression={[int][bool]$_.BrowseOnly};Ascending=$true})
         if(!$updates.Count){
             if($script:warning){Log "Chưa xác minh hết $label."}else{Log "Quét lại Windows Update • không còn $label trong phạm vi đã chọn."}
             return
