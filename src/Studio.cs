@@ -14,7 +14,7 @@ using System.Windows.Media.Imaging;
 using System.Web.Script.Serialization;
 namespace HB {
 partial class MainWindow {
-    class DiskRow { public int number{get;set;} public string name{get;set;} public string style{get;set;} public string bus{get;set;} public string id{get;set;} public string serial{get;set;} public long size{get;set;} public Slice[] parts{get;set;} }
+    class DiskRow { public string signature{get;set;}  public string devicePath{get;set;} public int number{get;set;} public string name{get;set;} public string style{get;set;} public string bus{get;set;} public string id{get;set;} public string serial{get;set;} public long size{get;set;} public Slice[] parts{get;set;} }
     class Slice { public string encryption{get;set;}  public int number{get;set;} public string label{get;set;} public string id{get;set;} public string letter{get;set;} public string kind{get;set;} public long offset{get;set;} public long size{get;set;} public long? free{get;set;} public bool boot{get;set;} public bool efi{get;set;} }
     class MediaSet {public string hash{get;set;} public Edition[] images{get;set;} }
     class Edition { public int number{get;set;} public string name{get;set;} public long size{get;set;} public override string ToString()=>number+"    "+name+"    ·    "+Capacity(size); }
@@ -22,7 +22,7 @@ partial class MainWindow {
     DiskRow[] disks=new DiskRow[0];
     MediaSet media;
     int selection,installMode;
-    string rawId="";
+    string rawId="",storageInf="";
     static bool Candidate(DiskRow d)=>d.style=="RAW"&&d.parts.Length==0&&!string.IsNullOrWhiteSpace(d.id)&&!string.IsNullOrWhiteSpace(d.serial)&&(d.bus=="NVMe"||d.bus=="SATA");
     string sourceISO="",scanOK="",studioNote="",backup="",workFolder="",health="";
     bool working;
@@ -31,12 +31,13 @@ partial class MainWindow {
     readonly List<string> inputs=new List<string>();
     string destination="",transferNote="",lastCopy="";
     bool restoring;
-    string[] lastSources;
+    readonly Dictionary<string,string[]> freshSources=new Dictionary<string,string[]>(StringComparer.OrdinalIgnoreCase);
     void CheckCopy(string dir){
         Independent(dir,ReadDisks());
         var t=new Transfer(CancellationToken.None,null);
         var r=t.Verify(dir);
-        if(dir==lastCopy&&lastSources!=null)t.CompareSources(r,lastSources);
+        t.TrialRestore(dir,r);
+        if(freshSources.TryGetValue(dir,out var sources))t.CompareSources(r,sources);
     }
     string TypedPath(string title){
         var input=Field("",title,450);
@@ -69,7 +70,7 @@ partial class MainWindow {
         var logo=Add(nav,Stack(true));logo.Margin=M(0,0,18);
         var hb=Add(logo,Txt("HB",24,blue,true));hb.FontStyle=FontStyles.Italic;
         Add(logo,Txt("   WinKit",18,ink,true));Add(logo,Txt("  2.0",13,blue,true));
-        var tabs=Add(nav,new WrapPanel());tabs.IsEnabled=!busy&&!working;
+        var tabs=Add(nav,new WrapPanel());tabs.IsEnabled=!busy&&!working&&!pendingSetup;
         void Tab(string key,string symbol,string title,Action click=null){
             var row=Stack(true);
             Add(row,Glyph(symbol,Page==key?blue:grey,15));Add(row,Txt("  "+title,13,Page==key?blue:ink,true));
@@ -100,15 +101,27 @@ partial class MainWindow {
         Add(row,Glyph(icon));Add(row,Txt("   "+title,16,ink,true));
         return inner;
     }
-    static string MediaAction(string action,string path="",string sha="",int index=0,string dir=""){
+    string MediaAction(string action,string path="",string sha="",int index=0,string dir="",System.Collections.Hashtable guard=null){
         using(var ps=PowerShell.Create()){
-            ps.AddScript(Read("Media.ps1")).AddArgument(action).AddArgument(path).AddArgument(sha).AddArgument(index).AddArgument(dir);
+            if(action!="disks"&&action!="health"){
+                int last=-1;string previousPhase="";
+                ps.Streams.Progress.DataAdded+=(sender,e)=>{
+                    var item=ps.Streams.Progress[e.Index];
+                    if(item.RecordType!=ProgressRecordType.Processing)return;
+                    int percent=item.PercentComplete;
+                    if(item.Activity==previousPhase&&last==percent)return;
+                    previousPhase=item.Activity;last=percent;
+                    string display=item.Activity+(percent>=0?"   ·   "+percent+"%":"");
+                    Dispatcher.BeginInvoke(new Action(()=>{if(working&&Page=="iso"&&statusText!=null)statusText.Text=display;}));
+                };
+            }
+            ps.AddScript(Read("Media.ps1").Replace("#setupguard",Read("SetupGuard.ps1")).Replace("#newdisk",Read("NewDisk.ps1"))).AddArgument(action).AddArgument(path).AddArgument(sha).AddArgument(index).AddArgument(dir).AddArgument(guard);
             var lines=ps.Invoke();
-            if(ps.HadErrors)throw new IOException(string.Join("\n",ps.Streams.Error.Select(e=>e.ToString())));
+            if(ps.Streams.Error.Count>0)throw new IOException(string.Join("\n",ps.Streams.Error.Select(e=>e.ToString())));
             return string.Join("\n",lines.Select(x=>x.ToString()));
         }
     }
-    static DiskRow[] ReadDisks()=>new JavaScriptSerializer().Deserialize<DiskRow[]>(MediaAction("disks"));
+    DiskRow[] ReadDisks()=>new JavaScriptSerializer().Deserialize<DiskRow[]>(MediaAction("disks"));
     static string TargetPlan(DiskRow[] rows){
         using(var ps=PowerShell.Create()){
             ps.AddScript(Read("Deployment.ps1")+"\nNew-HBLayout (ConvertFrom-Json -InputObject $args[0]) | ConvertTo-Json -Depth 5 -Compress").AddArgument(new JavaScriptSerializer().Serialize(rows));
@@ -192,7 +205,7 @@ partial class MainWindow {
         }
         var modes=Card(c[1],"Hình thức cài đặt","\uE713");
         string[] titles={"Cài sạch sau sao lưu","Sửa chữa, giữ ứng dụng và dữ liệu","Cài trên SSD mới"};
-        string[] hints={"Chỉ phân vùng Windows hiện tại","Kiểm tra tương thích bằng Windows Setup","Chuẩn bị bộ cài cho ổ trống"};
+        string[] hints={"Xóa ứng dụng và dữ liệu Windows sau xác nhận","Kiểm tra tương thích bằng Windows Setup","Chỉ SSD SATA/NVMe trống hoàn toàn • UEFI"};
         for(int i=0;i<3;i++){
             int k=i;var labels=Stack();Add(labels,Txt((k==installMode?"◉   ":"○   ")+titles[k],14,k==installMode?blue:ink,true));
             Add(labels,Txt(hints[k],12.5,grey)).Margin=M(19,3);
@@ -201,23 +214,38 @@ partial class MainWindow {
         }
         if(installMode==2){
             var empty=disks.Where(Candidate).ToArray();
-            Add(modes,Txt(empty.Length==0?"Chưa thấy ổ RAW SATA hoặc NVMe phù hợp.":"Ổ RAW có thể vẫn chứa dữ liệu. Chỉ lập hồ sơ.",13,grey));
+            Add(modes,Txt(empty.Length==0?"Chưa thấy ổ RAW SATA hoặc NVMe phù hợp.":"Ổ RAW có thể còn dữ liệu. WinKit sẽ đọc toàn bộ trước khi ghi.",13,grey));
             foreach(var candidate in empty){
                 Add(modes,Btn("Ổ "+candidate.number+"   "+candidate.name+"   "+Capacity(candidate.size),()=>{rawId=candidate.id;Render("iso");},rawId==candidate.id?"soft":""));
             }
         }
         var prep=Card(c[1],"Chuẩn bị dữ liệu","\uE72E");
+        if(installMode!=2){
         Add(prep,Txt(backup==""?"Chưa chọn bản sao đã xác minh":backup,13,grey));
         var row=Add(prep,new WrapPanel());row.Margin=M(0,9,0,8);
         Add(row,Btn("Sao lưu",()=>Render("copy"),"soft"));
         Add(row,Btn("Kiểm tra bản sao",()=>{var dir=Folder("Thư mục có HB.json");if(dir!=null)VerifyCase(dir);}));
-        if(installMode!=1){
+        if(backup!=""&&freshSources.TryGetValue(backup,out var saved)){
+            Add(prep,Txt("Đã chép "+saved.Length+" mục nguồn trong phiên này",13,blue,true));
+            foreach(var item in saved.Take(5))Add(prep,Txt(item,12,grey));
+            if(saved.Length>5)Add(prep,Txt("Và "+(saved.Length-5)+" mục khác",12,grey));
+        }else if(backup!="")Add(prep,Txt("Bản sao cũ chỉ dùng để khôi phục. Cài tự động cần bản sao mới trong phiên.",13,grey));
+        }else Add(prep,Txt("Kiểm tra toàn ổ trước khi tạo GPT. Máy cần hỗ trợ UEFI. Không tháo ổ đến khi kết thúc.",13,grey));
+        if(installMode!=1&&media!=null&&!HasIso){
             Add(prep,Btn("Chọn nơi xuất WIM",()=>{workFolder=Folder("Thư mục tạm ngoài ổ Windows")??workFolder;Render("iso");}));
             Add(prep,Txt(workFolder==""?"Chưa chọn thư mục tạm":workFolder,13,grey)).Margin=M(0,6);
         }
+        if(HasIso){
+            var storage=Add(prep,new WrapPanel{Margin=M(0,10,0,4)});
+            Add(storage,Btn("Driver lưu trữ IRST / VMD",()=>{
+                var picker=new OpenFileDialog{Filter="Driver lưu trữ|*.inf",Title="Chọn một INF SCSIAdapter chính hãng trong thư mục riêng"};
+                if(picker.ShowDialog(this)==true){storageInf=picker.FileName;scanOK="";Render("iso");}
+            }));
+            if(storageInf!="")Add(storage,Btn("Bỏ",()=>{storageInf="";scanOK="";Render("iso");},"link"));
+            Add(prep,Txt(storageInf==""?"Tùy chọn khi Windows cần driver lưu trữ":storageInf,12,grey));
+        }
         Add(c[1],Txt(pc+"   ·   "+spec,12,grey));
-        string note=installMode==1?"Chỉ chạy /Auto Upgrade khi đạt kiểm tra tương thích.":"Bản thử nghiệm chỉ xuất WIM. Chưa ghi boot hoặc định dạng phân vùng.";
-        StudioFoot(studioNote==""?note:studioNote,media==null?"Chọn bộ cài":backup==""&&installMode!=2?"Sao lưu trước":installMode==1?(scanOK==""?"Kiểm tra tương thích":"Mở cài sửa chữa"):"Xuất bộ cài WIM",Proceed);
+        SetupFooter();
     }
     static string Folder(string label){
         using(var dlg=new System.Windows.Forms.FolderBrowserDialog{Description=label})
@@ -239,23 +267,19 @@ partial class MainWindow {
     void Proceed(){
         if(media==null){ChooseISO();return;}
         if(backup==""&&installMode!=2){Render("copy");return;}
-        bool repair=installMode==1;
+        if(installMode==1){Alert("Cần ISO Microsoft để giữ ứng dụng.");return;}
         var raw=disks.SingleOrDefault(d=>Candidate(d)&&d.id==rawId);
         if(installMode==2&&raw==null){Alert("Chọn ổ mới trong danh sách RAW. WinKit chỉ chuẩn bị bộ cài.");return;}
-        if(!repair&&workFolder==""){workFolder=Folder("Chọn nơi xuất WIM")??"";if(workFolder=="")return;}
+        if(workFolder==""){workFolder=Folder("Chọn nơi xuất WIM")??"";if(workFolder=="")return;}
         var ed=media.images[selection];
-        string key=media.hash+"-"+ed.number;
-        bool upgrade=repair&&scanOK==key;
-        if(repair&&!sourceISO.EndsWith(".iso",StringComparison.OrdinalIgnoreCase)){Alert("Cài sửa chữa cần ISO gốc Microsoft.");return;}
         var reviewed=disks;
-        if(!repair&&installMode==0&&reviewed.Length==0){RefreshDisks();return;}
-        if(!Ask((repair?(upgrade?"Mở Windows Setup để cài sửa chữa. Chỉ tiếp tục khi giữ cả ứng dụng và dữ liệu.":"Chạy Windows Setup để quét tương thích."):"Xuất một bản Windows ra thư mục mới. Bước này không cài Windows.")+"\n"+sourceISO+"\n"+ed+"\nĐã đối chiếu SHA-256 với nguồn tin cậy và kiểm tra dữ liệu?"))return;
+        if(!Ask("Xuất một bản Windows ra thư mục mới. Bước này không cài Windows.\n"+sourceISO+"\n"+ed))return;
         scanOK="";
         Perform("Đang kiểm tra lại nguồn và dữ liệu…",async()=>{
             string result=await Task.Run(()=>{
                 var rows=ReadDisks();
                 if(installMode!=2)CheckCopy(backup);
-                if(repair)return MediaAction(upgrade?"upgrade":"scan",sourceISO,media.hash,ed.number);
+
                 string plan=null;
                 if(installMode==0){
                     plan=TargetPlan(reviewed);
@@ -285,8 +309,7 @@ partial class MainWindow {
                 }
                 return dir;
             });
-            if(repair&&!upgrade)scanOK=key;
-            return repair?(upgrade?"Windows Setup đã thoát. Kiểm tra kết quả trong Windows.":"Đã qua kiểm tra tương thích • 0x"+result):"Đã xuất WIM • "+result;
+            return "Đã xuất WIM • "+result;
         });
     }
     void CopyPage(){
@@ -336,7 +359,7 @@ partial class MainWindow {
                 var progress=new Progress<string>(s=>{if(stopCopy!=null){statusText.Text=s;statusText.ToolTip=s;}});
                 var t=new Transfer(stopCopy.Token,((IProgress<string>)progress).Report);
                 lastCopy=await Task.Run(()=>t.Run(sources,destination,restoring));
-                lastSources=restoring?null:sources;
+                if(!restoring)freshSources[lastCopy]=sources;
                 return "Đã đối chiếu tệp • "+lastCopy;
             },true);
         },inputs.Count>0&&destination!="");
@@ -378,11 +401,20 @@ partial class MainWindow {
         string tmp=Path.Combine(Path.GetTempPath(),"HB-fixture-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
         try{
+            var sample=new byte[4194304+512];
+            bool Blank()=>CheckBlank(new MemoryStream(sample),sample.Length,n=>{});
+            if(!Blank()||CheckBlank(new MemoryStream(new byte[8]),16,n=>{}))throw new Exception("Short disk");
+            foreach(int offset in new[]{0,12345,sample.Length-1}){
+                sample[offset]=1;if(Blank())throw new Exception("Nonempty disk");sample[offset]=0;
+            }
+            output.Add("Blank disk scan, short read and first/middle/end sentinels OK");
             var t=new Transfer(CancellationToken.None,s=>{});
             string src=Directory.CreateDirectory(Path.Combine(tmp,"Dữ liệu")).FullName;
             string dst=Directory.CreateDirectory(Path.Combine(tmp,"Đích")).FullName;
             File.WriteAllText(Path.Combine(src,"abc.txt"),"HB");File.WriteAllBytes(Path.Combine(src,"zero"),new byte[0]);
             string copy=t.Run(new[]{src},dst);
+            t.TrialRestore(copy,t.Verify(copy));
+            if(Directory.GetFiles(copy,"HB-Restore-*.tmp").Length!=0)throw new Exception("Leaked restore file");
             string restored=t.Run(new[]{copy},dst,true);
             if(t.Verify(restored).files.Count!=3)throw new Exception("restore");
             void Reject(Action a){try{a();}catch(IOException){return;}throw new Exception("Unsafe");}

@@ -68,6 +68,20 @@ internal sealed class Transfer {
         }
         return r;
     }
+    public void TrialRestore(string root,Record verified){
+        var sample=verified.files.Where(x=>!x.folder&&x.size>0).OrderBy(x=>x.size).FirstOrDefault();
+        if(sample==null)throw new IOException("Không có tệp chứa dữ liệu để thử phục hồi.");
+        var src=Under(root,sample.name);
+        Guard(src);
+        string temp=Under(root,"HB-Restore-"+Guid.NewGuid().ToString("N")+".tmp");
+        using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,65536,FileOptions.DeleteOnClose)){
+            using(var input=File.OpenRead(src)){
+                if(Digest(input,stream)!=sample.hash)throw new IOException("Sai tệp nguồn trong bản sao.");
+            }
+            stream.Flush(true);stream.Position=0;
+            if(stream.Length!=sample.size||Digest(stream)!=sample.hash)throw new IOException("Phục hồi thử thất bại.");
+        }
+    }
     public void CompareSources(Record r,string[] sources){
         var actual=new Record();
         foreach(var path in sources){

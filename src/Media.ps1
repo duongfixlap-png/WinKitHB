@@ -1,4 +1,6 @@
-﻿param($action,$media,$expected,$index,$destination)
+﻿param($action,$media,$expected,$index,$destination,$guard)
+#setupguard
+#newdisk
 $ErrorActionPreference='Stop'
 if($action -eq 'disks'){
     $crypto=Get-CimInstance -Namespace root\cimv2\Security\MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume -ErrorAction SilentlyContinue
@@ -12,7 +14,7 @@ if($action -eq 'disks'){
             $state=if(!$bl){"Chưa rõ"}elseif($bl.ConversionStatus -eq 0){"Không mã hóa"}else{"Đang hoặc đã mã hóa"}
             [ordered]@{encryption=$state;number=[int]$p.PartitionNumber;id=[string]$p.Guid;offset=$p.Offset;size=$p.Size;boot=$p.IsBoot;efi=$p.IsSystem;label=[string]$v.FileSystemLabel;letter=$letter;kind=[string]$p.Type;free=$v.SizeRemaining}
         }
-        [ordered]@{number=[int]$d.Number;name=[string]$d.FriendlyName;serial=[string]$d.SerialNumber;id=[string]$d.UniqueId;style=[string]$d.PartitionStyle;bus=[string]$d.BusType;size=$d.Size;parts=@($items)}
+        [ordered]@{number=[int]$d.Number;signature=[string]$d.Signature;name=[string]$d.FriendlyName;devicePath=[string]$d.Path;serial=[string]$d.SerialNumber;id=[string]$d.UniqueId;style=[string]$d.PartitionStyle;bus=[string]$d.BusType;size=$d.Size;parts=@($items)}
     }
     ConvertTo-Json -InputObject @($rows) -Depth 5 -Compress
     return
@@ -23,11 +25,13 @@ if($action -eq 'health'){
     Get-CimInstance Win32_Battery |ForEach-Object {"Pin   ·   $($_.EstimatedChargeRemaining)%"}
     return
 }
-if($action -notin 'inspect','scan','upgrade','export'){throw 'Thao tác không hỗ trợ'}
+if($action -eq 'recovery'){New-HBRecovery $guard;return}
+if($action -notin 'inspect','scan','stage','export','newssd'){throw 'Thao tác không hỗ trợ'}
 if($media -notmatch '(?i)\.(iso|wim|esd)$'){throw 'Sai định dạng'}
 $lock=[IO.File]::OpenRead($media)
 $owned=$false
 try{
+    Write-Progress -Activity 'Đang tính SHA-256 của ISO hoặc ảnh Windows' -Status 'Đọc bộ cài'
     $hash=(Get-FileHash -InputStream $lock -Algorithm SHA256).Hash
     if($action -ne 'inspect' -and $hash -ne $expected){throw 'Nguồn cài đã thay đổi'}
     $image=$media
@@ -47,6 +51,7 @@ try{
         if($files.Count -ne 1){throw 'Cần đúng một install.wim hoặc install.esd'}
         $image=$files[0]
     }
+    Write-Progress -Activity 'Đọc các phiên bản Windows trong bộ cài' -Status 'DISM'
     $images=@(Get-WindowsImage -ImagePath $image)
     if(!$images.Count){throw 'Không tìm thấy bản Windows'}
     if($action -eq 'inspect'){
@@ -55,6 +60,11 @@ try{
         return
     }
     if($index -notin $images.ImageIndex){throw 'Chỉ mục không hợp lệ'}
+    if($action -eq 'newssd'){
+        if(!$setup -or !$guard.Approved -or $guard.Hash -ne $hash){throw 'Cần chọn ISO Microsoft và xác nhận SSD mới'}
+        Install-HBNewDisk $guard $image $index
+        return
+    }
     if($action -eq 'export'){
         $output=Join-Path $destination 'install.wim'
         if(Test-Path -LiteralPath $output){throw 'Trùng bộ cài'}
@@ -64,21 +74,36 @@ try{
         (Get-FileHash -LiteralPath $output).Hash
         return
     }
-    if(!$setup){throw 'Cài sửa chữa cần ISO Microsoft'}
+    if(!$setup -or !$guard -or $guard.Mode -cnotin 'Clean','Upgrade' -or !$guard.License -or $guard.Hash -ne $hash){throw 'Thiếu xác nhận ISO hoặc điều khoản cài đặt'}
     $info=Get-WindowsImage -ImagePath $image -Index $index
     $os=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
-    $lang=(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\Language').InstallLanguage
-    $locale=[cultureinfo]::GetCultureInfo([Convert]::ToInt32($lang,16)).Name
-    if(!$info.Languages.Count -or $info.DefaultLanguageIndex -ge $info.Languages.Count){throw 'Không xác minh được ngôn ngữ của ảnh Windows'}
-    $imageLanguage=$info.Languages[$info.DefaultLanguageIndex]
-    if($info.EditionId -ne $os.EditionID -or $info.Architecture -ne 9 -or $info.Build -lt [int]$os.CurrentBuildNumber -or $imageLanguage -ne $locale -or ([int]$info.Build -ge 22000) -ne ([int]$os.CurrentBuildNumber -ge 22000)){throw "Cần ISO x64 cùng đời Windows, edition $($os.EditionID), ngôn ngữ $locale và build tương thích"}
+    if($info.Architecture -ne 9 -or $info.InstallationType -ne 'Client' -or $info.ImageName -notmatch '^Windows (10|11)\b'){throw 'Cần ISO Windows 10 hoặc 11 x64 bản máy trạm'}
+    if($guard.Mode -eq 'Upgrade'){
+        $lang=(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\Language').InstallLanguage
+        $locale=[cultureinfo]::GetCultureInfo([Convert]::ToInt32($lang,16)).Name
+        if(!$info.Languages.Count -or $info.DefaultLanguageIndex -ge $info.Languages.Count){throw 'Không xác minh được ngôn ngữ'}
+        if($info.EditionId -ne $os.EditionID -or $info.Build -lt [int]$os.CurrentBuildNumber -or $info.Languages[$info.DefaultLanguageIndex] -ne $locale -or ([int]$info.Build -ge 22000) -ne ([int]$os.CurrentBuildNumber -ge 22000)){throw "Cần ISO cùng đời Windows, edition $($os.EditionID), ngôn ngữ $locale và build tương thích"}
+    }
     if((Get-Item -LiteralPath $setup).VersionInfo.OriginalFilename -notmatch '^setup\.exe$'){throw 'Không xác minh được Windows Setup'}
-    $opts="/Auto Upgrade /DynamicUpdate Disable /ImageIndex $index"
-    if($action -eq 'scan'){$opts+=' /Compat ScanOnly'}
+    $scan=$action -eq 'scan'
+    $opts=Get-HBSetupOptions $guard.Mode $index $info.Build $scan
+    if($guard.Driver){
+        $driverFolder=Get-HBStorageDriver $guard.Driver
+        $opts+=' /InstallDrivers "'+$driverFolder+'"'
+    }
+    if(!$scan){
+        if(!$guard.Approved -or $guard.Scanned -ne 'C1900210'){throw 'Chưa duyệt cài đặt'}
+        if($guard.Mode -eq 'Clean'){Assert-HBRecovery $guard}
+        if(!$guard.Recheck){throw 'Thiếu đối chiếu cuối'}
+        $guard.Recheck.Invoke()
+    }
+    $null=Get-HBSystemPair $guard
+    if((Get-Volume -DriveLetter $vol[0].DriveLetter).UniqueId -ne $vol[0].UniqueId){throw 'Ổ ISO đã thay đổi'}
+    $label=if($scan){'Windows Setup đang kiểm tra tương thích'}else{'Windows Setup đang chuẩn bị cài đặt. Không tắt máy'}
+    Write-Progress -Activity $label -Status $guard.Mode
     $proc=Start-Process -FilePath $setup -ArgumentList $opts -WorkingDirectory $root -PassThru -Wait
     $code=$proc.ExitCode.ToString('X8')
-    if($action -eq 'scan' -and $code -ne 'C1900210'){throw "Chưa đạt kiểm tra tương thích • 0x$code"}
-    if($action -eq 'upgrade' -and $proc.ExitCode -ne 0){throw "Windows Setup • 0x$code"}
+    Assert-HBSetupExit $code $scan
     $code
 }finally{
     try{if($owned){Dismount-DiskImage -ImagePath $media|Out-Null}}finally{$lock.Dispose()}

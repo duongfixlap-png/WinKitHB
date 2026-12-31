@@ -30,6 +30,15 @@ try{
     Expand-HBLabImage "$lab\install.wim" $hash $vhd $os
     if((Get-FileHash "$($os.DriveLetter):\HB.txt").Hash -ne (Get-FileHash "$lab\sample\HB.txt").Hash -or (Get-FileHash $sentinel).Hash -ne $before){throw 'Mismatch'}
     try{Expand-HBLabImage "$lab\install.wim" $hash $vhd $data;throw 'Accepted nonempty data volume'}catch{if($_.Exception.Message -notlike '*có dữ liệu*'){throw}}
+    . "$base\src\SetupGuard.ps1"
+    $testWindows="$($os.DriveLetter):\Windows"
+    $null=New-Item -ItemType Directory -Path "$testWindows\System32"
+    Copy-Item "$env:windir\explorer.exe" $testWindows
+    Copy-Item "$env:windir\System32\ntoskrnl.exe" "$testWindows\System32"
+    Dismount-DiskImage -ImagePath $vhd|Out-Null
+    $image=$null
+    if(!(Test-HBRecoveryFile $vhd)){throw 'Failed read-only VHDX check'}
+    if((Get-DiskImage -ImagePath $vhd).Attached){throw 'VHDX left mounted'}
     'VHDX GPT: image applied, data untouched, rejected data partition'
 }finally{
     if($image){Dismount-DiskImage -ImagePath $vhd|Out-Null}

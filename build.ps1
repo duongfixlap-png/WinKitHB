@@ -1,4 +1,4 @@
-#requires -Version 7
+﻿#requires -Version 7
 param([switch]$Production)
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
@@ -8,12 +8,12 @@ try{
     $null=New-Item -ItemType Directory -Path $out,obj -Force
     $pe=Join-Path $out 'PE'
     $null=New-Item -ItemType Directory -Path $pe -Force
-    foreach($module in 'Media','Deployment','CheckPE'){
+    foreach($module in 'Media','Deployment','CheckPE','SetupGuard','NewDisk'){
         $scriptFile="src\$module.ps1"
         $parseErrors=$null
         $null=[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $scriptFile),[ref]$null,[ref]$parseErrors)
         if($parseErrors.Count){throw ($parseErrors.Message -join ' ')}
-        Copy-Item -LiteralPath $scriptFile -Destination $pe -Force
+        if($module -notin 'SetupGuard','NewDisk'){Copy-Item -LiteralPath $scriptFile -Destination $pe -Force}
     }
     $roslyn=Join-Path (Split-Path (Get-Command dotnet.exe).Source) "sdk\$(dotnet --version)\Roslyn\bincore\csc.dll"
     $fx="$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319"
@@ -50,7 +50,7 @@ try{
     $src=@((Get-ChildItem src\*.cs).FullName)
     foreach($edition in 'HoTroHB','WinKitHB'){
         $more=@("/define:CUSTOMER")
-        if($edition -eq 'WinKitHB'){$more='/define:TECH','/resource:src\Media.ps1,Media.ps1','/resource:src\Deployment.ps1,Deployment.ps1',"/resource:$out\HoTroHB.exe,client",'/resource:assets\HB-Windows-10.png,HB-Windows-10.png','/resource:assets\HB-Windows-11.png,HB-Windows-11.png'}
+        if($edition -eq 'WinKitHB'){$more='/define:TECH','/resource:src\FinishPE.cmd,FinishPE.cmd','/resource:src\NewDisk.ps1,NewDisk.ps1','/resource:src\SetupGuard.ps1,SetupGuard.ps1','/resource:src\Media.ps1,Media.ps1','/resource:src\Deployment.ps1,Deployment.ps1',"/resource:$out\HoTroHB.exe,client",'/resource:assets\HB-Windows-10.png,HB-Windows-10.png','/resource:assets\HB-Windows-11.png,HB-Windows-11.png'}
         if(!$Production -and $edition -eq "HoTroHB"){$more+="/define:SUPPORT_PREVIEW"}
         & dotnet $roslyn /nologo /noconfig /nostdlib+ /deterministic+ /langversion:latest /target:winexe /platform:x64 /win32icon:obj\hb.ico /win32manifest:assets\app.manifest /optimize+ "/out:$out\$edition.exe" "/reference:$sma" @references @resources @more @src
         if($LASTEXITCODE){throw 'Build failed'}

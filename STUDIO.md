@@ -1,30 +1,39 @@
-# WinKit HB Studio 2.0.0.1
+﻿# WinKit HB Studio 2.0.0.2
 
-Bản thử nghiệm cho kỹ thuật viên. Giữ nguyên kênh phát hành 1.x. Không dùng bản thử nghiệm để bàn giao máy khách.
+Bản thử nghiệm kỹ thuật viên, tách khỏi kênh phát hành 1.x. Chưa dùng cho máy khách. Windows Setup có thể thay đổi máy thật ngay khi bắt đầu giai đoạn cài. Không chạy thử bằng cách bấm cài trên máy đang làm việc.
 
-## Chạy thử
+## Mở ứng dụng
 
-Chạy build.ps1 trong PowerShell 7 trên Windows x64. Mở Studio\WinKitHB.exe ở thư mục bên cạnh kho mã. Các mục cài phần mềm, Setup 1 chạm, sửa lỗi, gỡ ứng dụng và cài sửa chữa có thể thay đổi máy thật. Chỉ thử trong môi trường kiểm thử. Bản hỗ trợ khách không chứa giao diện Studio, tập lệnh triển khai hay Copy.
+Chạy build.ps1 bằng PowerShell 7 trên Windows x64. Kết quả mặc định ở thư mục Studio bên cạnh kho mã. Dùng WinKitHB.exe với quyền quản trị. HoTroHB không chứa mã cài Windows, tạo phân vùng hoặc Copy.
 
-### Copy dữ liệu
+## Cài từ Windows đang chạy
 
-Chọn tệp, thư mục, các thư mục cá nhân hoặc đường dẫn mạng. Xem lại danh sách, đặc biệt thư mục chuyển hướng, dữ liệu ngoài hồ sơ, Zalo và dữ liệu đám mây. Chép riêng từng người dùng. Hai nguồn trùng tên cần tách ca. Kết quả ở thư mục mới với mã ca riêng. Chọn chính thư mục này trong chế độ Khôi phục và chọn nơi đến. Nên thử mở dữ liệu đã phục hồi trước khi quyết định cài lại.
+1. Chọn ISO Windows 10 hoặc 11 x64 gốc Microsoft. Đối chiếu mã SHA-256 độc lập của đúng tệp trước khi đồng ý điều khoản phần mềm. Chữ ký setup.exe không xác thực toàn bộ ISO. Chọn phiên bản theo tên và giấy phép, không cố định chỉ mục. WIM hoặc ESD rời chỉ dùng để xuất một ảnh WIM.
+2. Chọn cài sạch hoặc giữ ứng dụng. Cài sạch loại bỏ ứng dụng và dữ liệu của Windows hiện tại. Không chuyển qua lại tự động giữa hai chế độ. Nếu máy cần driver lưu trữ, có thể chọn một INF SCSIAdapter chính hãng trong thư mục riêng chứa tệp CAT có chữ ký. Không hỗ trợ BIOS, firmware hoặc gói driver tổng hợp.
+3. Đóng ứng dụng đang ghi dữ liệu. Trong Copy dữ liệu chọn các tệp và thư mục cần giữ, gồm cả các tài khoản khác, thư mục chuyển hướng, dữ liệu kế toán, thư điện tử, Zalo, OneDrive và tệp ngoài hồ sơ. Chép riêng từng hồ sơ nếu trùng tên. Mở thư mục kết quả và thử phục hồi sang thư mục mới. Nhấn Kiểm tra để cài Windows trên ca gốc. Nếu đã thử phục hồi, chọn lại thư mục gốc bằng Kiểm tra bản sao. Chỉ nhận bản sao vừa tạo trong cùng phiên, có dữ liệu từ ổ Windows và nằm trên ổ vật lý độc lập.
+4. Dùng ổ NTFS riêng, đủ chỗ trống, được bảo quản an toàn. Không dùng USB phần mềm chung để lưu dữ liệu khách. WinKit nhận ổ sao lưu GPT có GUID hoặc MBR có mã ổ, serial, chữ ký đĩa và vị trí phân vùng. Không tạo WindowsImageBackup nếu thư mục đó đã tồn tại. Không xóa bản sao cũ. Phân vùng Windows cần còn ít nhất 32 GB trống. Cài sạch yêu cầu xác nhận đã giải mã. Không tự động giải mã ở bước này.
+5. Quét tương thích theo chế độ đã chọn. Chỉ mã 0xC1900210 cho phép đi tiếp. Khi cài sạch, WinKit yêu cầu Windows Backup tạo ảnh mới bằng VSS, gồm ổ Windows và các volume thiết yếu. Gắn ảnh lớn nhất chỉ đọc đối chiếu hai tệp hệ thống rồi ghi nhận SHA-256 của các VHD/VHDX trong bộ. Nếu máy không có wbadmin, không đọc được ảnh, thiếu chỗ hoặc không xác minh được định danh thì dừng. Đây chưa phải phép thử phục hồi toàn hệ thống. Cần phương tiện cứu hộ và ảnh phục hồi đã thử độc lập.
+6. Kiểm tra đúng ổ, mã ca và ứng dụng đã đóng. Nhập xác nhận theo màn hình. Kết quả quét có hiệu lực tối đa hai giờ trong phiên. Công cụ kiểm tra lại ISO, bố cục ổ, driver, bản sao, tệp nguồn đã chọn và ảnh hệ thống khi cài sạch. Quá trình quét, chụp ảnh và so sánh có thể mất nhiều thời gian. Không sửa tệp trong lúc chạy.
+7. Windows Setup chạy /Auto Clean hoặc /Auto Upgrade với /Quiet, /DynamicUpdate Disable, /NoReboot. Chỉ khi chuẩn bị trả mã 0 mới hiện nút khởi động lại. Sau bước này, khởi động lại từ bên ngoài WinKit cũng có thể tiếp tục cài. Không chuyển sang cài sạch khi giữ ứng dụng thất bại. Không bỏ qua cảnh báo tương thích. Windows Setup tự quản lý các giai đoạn ngoại tuyến, có thể yêu cầu hoàn tất OOBE. WinKit chưa tự chạy Setup 1 chạm hay tự khôi phục dữ liệu sau cài mới.
 
-HB.json liệt kê tệp, dung lượng và SHA-256 của luồng dữ liệu chính. Đây là bản sao tệp, không phải ảnh hệ thống. Không sao lưu ACL, luồng NTFS phụ, mật khẩu hay phiên đăng nhập theo cơ chế riêng. Không tự đồng bộ tệp trên đám mây. Không tự vượt tệp khóa, EFS hoặc liên kết. Một lỗi sẽ dừng ca, giữ thư mục dở dang và không tạo HB.json hoàn tất. Lần chép sau dùng thư mục mới. Kiểm tra lại nguồn chỉ áp dụng cho ca vừa chép còn thông tin nguồn trong phiên. Danh sách cũ không chứng minh nguồn hiện tại đã được sao lưu đầy đủ. Không mở bản sao từ nguồn lạ.
+[Tham số Windows Setup](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-command-line-options?view=windows-11) và [Windows Backup](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/wbadmin-start-backup) mô tả hai công cụ hệ thống.
 
-### Bộ cài
+## SSD mới
 
-Chọn ISO Microsoft và so SHA-256 với mã nhà phát hành của đúng phiên bản. Chữ ký setup.exe không chứng thực toàn bộ nội dung ISO. Cần xác nhận bản sao trên ổ riêng cho hai chế độ dùng Windows hiện tại.
+Chỉ chọn ổ RAW SATA hoặc NVMe nội bộ từ 64 GB có đủ định danh. Xác nhận mã ISO và số sê-ri ổ trước khi bắt đầu. Đọc toàn bộ ổ, dừng nếu có byte khác 0 hoặc không đọc đủ. Không xóa bảng phân vùng cũ, không ghi nếu đã có phân vùng. Nếu đủ điều kiện, tạo GPT, EFI, MSR, Windows, Recovery, bung ảnh, cấu hình [BCDBoot với /s](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di?view=windows-11) và WinRE trên SSD mới. Chỉ dành cho UEFI. Không tự đổi thứ tự boot. Khi ghi bị gián đoạn, không khởi động lại thao tác tạo phân vùng. Phải kiểm tra tình trạng ổ trước.
 
-- Cài sạch hiện xuất một chỉ mục WIM, mã SHA-256, thông tin ổ GPT và mã ca. Chưa ghi boot hay format. Chọn thư mục tạm ngoài phân vùng Windows, tuyệt đối tránh thư mục dữ liệu của khách.
-- Cài sửa chữa dùng ISO, đối chiếu hệ điều hành, edition, kiến trúc và ngôn ngữ, mở Windows Setup để quét tương thích. Chỉ cho mở /Auto Upgrade sau khi quét trả 0xC1900210 và có xác nhận riêng. Chưa kiểm thử với ISO thương mại. Dừng nếu Windows Setup không giữ cả ứng dụng và dữ liệu.
-- SSD mới chỉ lập hồ sơ và xuất WIM khi ổ RAW SATA hoặc NVMe có đủ định danh. RAW có thể là ổ từng chứa dữ liệu bị mất bảng phân vùng.
-- Quản lý phân vùng mở Disk Management của Windows. Mọi thay đổi trong đó nằm ngoài kiểm soát của WinKit.
+### Nếu BCDBoot trả mã 183 trên SSD mới
 
-Trong môi trường có Windows PowerShell 5.1, Storage và DISM, chạy tập lệnh CheckPE.ps1 từ thư mục PE tin cậy với -Folder trỏ vào thư mục HB-WIM và -Backup trỏ vào thư mục chứa HB.json. Công cụ chỉ đọc, không khởi động PE, không ghi phân vùng. Tệp hồ sơ chứa định danh ổ, cần giữ riêng. Mã băm dùng để phát hiện lỗi, chưa có chữ ký xác thực hồ sơ.
+Đừng chia hoặc định dạng lại ổ. Nếu WinKit đã tạo HB-BOOT.cmd ở gốc phân vùng Windows mới, tắt máy, chỉ nối SSD mới và bộ cài gốc. Khởi động WinPE từ bộ cài, mở cửa sổ lệnh, nhận diện phân vùng Windows bằng thư mục Windows và HB-BOOT.cmd. Không mặc định chữ ổ C. Chỉ chạy bản HB-BOOT.cmd do ca hiện tại tạo trên ổ này. Kiểm tra lại ba ký tự ổ đĩa hiện ra trước khi xác nhận BOOT. Công cụ dò các tệp đánh dấu trùng mã ca, yêu cầu WinPE, tạo lại BCD, kiểm tra bootloader, cấu hình WinRE và đặt loại EFI cùng Recovery trên hai vùng mới. Nếu thiếu mốc, trùng mốc hoặc lỗi, dừng để kiểm tra. Chưa kiểm chứng trọn kịch bản tự động này trong PE.
 
-### Xác minh
+Trong máy ảo thử nghiệm, Windows 10 Pro được bung từ ISO vào ổ VHDX mới. BCDBoot trên máy chủ trả 183. Khi chạy trực tiếp trong WinPE, BCDBoot và REAgentC thành công và BCD chỉ đúng tệp winload.efi. Đã kiểm tra riêng bước chuyển loại hai phân vùng bằng PowerShell trên chính VHDX đó. Đây là xử lý thủ công tại bước lỗi, chưa chứng minh toàn bộ luồng tự động.
 
-Hai bản EXE hỗ trợ --verify --readonly --render. Chạy tests\StudioLayout.ps1, StudioMedia.ps1, StudioIso.ps1 và StudioVhd.ps1 bằng Windows PowerShell quản trị. Bài VHD tạo tệp ổ ảo động 1 GB mới, kiểm tra loại ổ và chỉ tạo phân vùng trong ổ ảo đó. Các thử nghiệm dùng dữ liệu giả, không chứng minh Windows có thể boot.
+## Giới hạn dữ liệu
 
-Chưa phát hành đến khi thử được Windows 10 và 11 trong máy ảo với UEFI, hoán đổi ổ, nguồn sai, thiếu driver lưu trữ, mất nguồn, phục hồi và kiểm tra giữ dữ liệu. Chưa có luồng boot PE một lần, cài sạch trên ổ thật, tự nạp IRST/VMD, tạo EFI trên SSD mới hay chuyển tiếp Setup sau cài mới.
+HB.json ghi các tệp, thư mục, kích thước và SHA-256 luồng chính. Bản sao tệp không lưu ACL, luồng NTFS phụ, mật khẩu hoặc phiên đăng nhập theo cơ chế riêng. Dừng khi gặp liên kết, EFS, tệp khóa không đọc được hoặc dữ liệu đám mây chưa tải. Khi lỗi giữ thư mục dở và không tạo HB.json hoàn tất. Mỗi ca dùng thư mục mới. Sau khi chép, đọc lại các tệp nguồn. Kiểm tra trước cài có thử ghi và đọc lại tệp nhỏ nhất có nội dung. Không có bước này thay thế việc xác nhận đủ dữ liệu, bao gồm dữ liệu ngoài danh sách. Tệp có thể thay đổi sau lần đọc cuối. Ảnh Windows Backup có thể có loại trừ của hệ thống. Không có bảo đảm khôi phục nếu hỏng phần cứng hoặc mất điện. Bản sao cũ chỉ dùng để phục hồi. Không đọc hồ sơ từ nguồn không tin cậy.
+
+## Kiểm thử
+
+Hai bản EXE hỗ trợ --verify --readonly --render. Chạy tests\AutoInstall.ps1, StudioLayout.ps1, StudioMedia.ps1, StudioIso.ps1, StudioVhd.ps1 và NewDisk.ps1 bằng Windows PowerShell quản trị. Mô phỏng không gọi Windows Setup thật. Hai bài VHDX tạo ổ ảo mới chỉ cho thử nghiệm và tự tháo sau khi chạy. tests\WindowsImageLab.ps1 nhận -Iso, -ExpectedHash và -Index. Bài này chỉ triển khai ảnh vào tệp VHDX mới 72 GB dưới obj, không nhận số ổ đích. Giữ tệp để thử máy ảo UEFI độc lập. Không đưa bộ cài, ảnh ổ hoặc báo cáo khách lên GitHub.
+
+Trước phát hành cần thử nâng cấp và cài sạch trực tiếp trong máy ảo có tệp đối chứng, thử phục hồi Windows Backup, nhiều ổ, BitLocker, lỗi nguồn và driver, boot độc lập và kiểm tra sau OOBE.

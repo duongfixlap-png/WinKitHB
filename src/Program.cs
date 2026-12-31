@@ -19,7 +19,7 @@ using System.Web.Script.Serialization;
 #if SUPPORT_PREVIEW
 [assembly: AssemblyVersion("1.0.0.27")]
 #else
-[assembly: AssemblyVersion("2.0.0.1")]
+[assembly: AssemblyVersion("2.0.0.2")]
 #endif
 
 namespace HB {
