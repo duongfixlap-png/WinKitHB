@@ -11,7 +11,7 @@ try{
         if($remote[0] -ne $head){throw 'main trên GitHub chưa trùng với phiên bản cục bộ.'}
         if(!(Get-Command gh -ErrorAction Ignore)){throw 'Cần GitHub CLI để dùng -Publish.'}
     }
-    & .\build.ps1
+    & .\build.ps1 -Production
     & .\sign.ps1
     $folder=Join-Path (Split-Path $PSScriptRoot) Release
     foreach($name in 'WinKitHB','HoTroHB'){

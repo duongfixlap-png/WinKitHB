@@ -31,7 +31,7 @@ partial class MainWindow {
             var p=Json.Deserialize<Plan>(File.ReadAllText(Handoff));File.Delete(Handoff);
             Apply(p);
             autoRestart=Tech&&args.Contains("--restartSelected");
-            Render((pages.ContainsKey(args[2])||Tech&&args[2]=="cache")?args[2]:"home");
+            Render((pages.ContainsKey(args[2])||Tech&&new[]{"cache","iso","copy","lab"}.Contains(args[2]))?args[2]:"home");
         }
         if(Tech&&args.Length==3&&args[1]=="--resume"){ResumeSetup(args[2]);return;}
         if(Tech&&args.Contains("--recheck")){

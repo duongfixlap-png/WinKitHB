@@ -41,7 +41,7 @@ partial class MainWindow {
     }
     static ControlTemplate template=(ControlTemplate)XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'><Border x:Name='bd' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='7'><ContentPresenter VerticalAlignment='Center' HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}'/></Border><ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='bd' Property='BorderBrush' Value='#669DDF'/></Trigger><Trigger Property='IsPressed' Value='True'><Setter TargetName='bd' Property='Opacity' Value='0.68'/></Trigger><Trigger Property='IsEnabled' Value='False'><Setter TargetName='bd' Property='Opacity' Value='0.48'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
     Button Btn(object caption,Action action,string style="",int pad=12){
-        var b=new Button{Content=caption is string?Txt((string)caption,13.5,style=="primary"?"#FFFFFF":style=="link"&&!dark?blue:ink,true):caption,Template=template,Background=B(style=="primary"?blue:style=="soft"?pale:style=="link"?"Transparent":white),BorderBrush=B(style==""?line:"Transparent"),BorderThickness=new Thickness(1),Padding=M(pad,8,pad,8),Cursor=Cursors.Hand,HorizontalContentAlignment=HorizontalAlignment.Center,Margin=M(0,0,5,0)};
+        var b=new Button{Content=caption is string?Txt((string)caption,13.5,style=="primary"?(Tech&&dark?"#062923":"#FFFFFF"):style=="link"&&!dark?blue:ink,true):caption,Template=template,Background=B(style=="primary"?blue:style=="soft"?pale:style=="link"?"Transparent":white),BorderBrush=B(style==""?line:"Transparent"),BorderThickness=new Thickness(1),Padding=M(pad,8,pad,8),Cursor=Cursors.Hand,HorizontalContentAlignment=HorizontalAlignment.Center,Margin=M(0,0,5,0)};
         b.Click+=(s,e)=>{try{action();}catch(Exception ex){Alert(ex.Message);}};return b;
     }
     CheckBox Check(string label,bool val,Action<bool> on){
@@ -54,6 +54,10 @@ partial class MainWindow {
     void ToggleTheme(){
         dark=!dark;
         white=dark?"#1D2A40":"#FFFFFF";wash=dark?"#101A2C":"#F2F6FA";line=dark?"#32445B":"#DFE6EE";ink=dark?"#F2F6FF":"#12243B";grey=dark?"#C1CDE0":"#50647B";pale=dark?"#32445B":Tech?"#E8F0FF":"#DEF4F0";
+
+#if TECH
+        StudioColors();
+#endif
         Render(Page);
     }
     public MainWindow(){
@@ -71,7 +75,12 @@ partial class MainWindow {
                     spec="Windows "+(Environment.OSVersion.Version.Build>=22000?"11":"10")+"    /    Build "+Environment.OSVersion.Version.Build+"    /    "+Math.Round(Convert.ToDouble(m["TotalPhysicalMemory"])/1073741824)+" GB RAM";
                 }
         }catch{}
+
+#if TECH
+        StudioStart();
+#else
         Render("home");
+#endif
         Closing+=(s,e)=>{if(busy){e.Cancel=true;Alert("Đang chạy. Chọn Dừng sau bước này và đợi tác vụ hiện tại hoàn tất.");}};
         Loaded+=(s,e)=>Startup();
     }
@@ -113,10 +122,15 @@ partial class MainWindow {
     void Render(string p){
         Page=p;
         root=new DockPanel{Background=B(wash)};Content=root;
+
+#if TECH
+        Add(root,StudioNav(),Dock.Top);
+#else
         Add(root,Side());
+#endif
         var page=Add(root,new DockPanel());
         var header=Add(page,new DockPanel{Margin=M(24,13,20,12)},Dock.Top);
-        var title=p=="home"?(Tech?"Setup 1 chạm":"Công cụ máy tính"):p=="cache"?"Kho phần mềm trên USB":pages[p][1];
+        var title=p=="iso"?"Cài Windows":p=="copy"?"Copy dữ liệu":p=="lab"?"Test phần cứng":p=="home"?(Tech?"Setup 1 chạm":"Công cụ máy tính"):p=="cache"?"Kho phần mềm trên USB":pages[p][1];
         Add(header,Btn(Glyph(dark?"\uE706":"\uE708",grey),ToggleTheme,"",9),Dock.Right).ToolTip="Đổi sáng / tối";
         var admin=Add(header,Btn(Admin?"Quản trị viên":"Mở với quyền quản trị",()=>Elevate(false),"",10),Dock.Right);admin.IsEnabled=!busy&&!Admin;
         if(p=="home"&&Tech)Add(header,Btn("Lưu cấu hình",()=>{WriteFile(SavePath,Json.Serialize(Current()));Alert("Đã lưu cấu hình vào "+SavePath);}),Dock.Right);
@@ -124,6 +138,12 @@ partial class MainWindow {
         footer=new DockPanel();Add(page,new Border{Child=footer,Background=B(white),Padding=M(20,12,18,12),BorderBrush=B(line),BorderThickness=M(0,1)},Dock.Bottom);
         main=Stack();main.Margin=M(24,0,24,16);
         view=Add(page,new ScrollViewer{Content=main,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});
+
+#if TECH
+        if(p=="iso"){Installation();return;}
+        if(p=="copy"){CopyPage();return;}
+        if(p=="lab"){Hardware();return;}
+#endif
         if(p=="log"){LogView();return;}
         if(p=="uninstall"){UninstallView();return;}
         if(p=="home")Home();

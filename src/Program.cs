@@ -16,7 +16,11 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("WinKit HB")]
 [assembly: AssemblyCompany("Máy Tính Cường HB")]
+#if SUPPORT_PREVIEW
 [assembly: AssemblyVersion("1.0.0.27")]
+#else
+[assembly: AssemblyVersion("2.0.0.1")]
+#endif
 
 namespace HB {
 internal sealed class Job {
@@ -273,7 +277,13 @@ partial class MainWindow:Window {
                     window.UninstallView(inventory);
                     window.UpdateLayout();
                     if(args.Contains("--render-uninstall"))window.Snapshot();
-                }else if(args.Contains("--render")){window.Render("home");window.Snapshot();}
+                }else if(args.Contains("--render")){
+#if TECH
+                    window.StudioTest(output);
+#else
+                    window.Render("home");
+#endif
+                    window.Snapshot();}
                 File.WriteAllLines(Exe+".test.txt",output);
                 return 0;
             }
