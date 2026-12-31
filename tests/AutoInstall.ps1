@@ -36,8 +36,8 @@ function Get-DiskImage { [pscustomobject]@{Attached=$true} }
 function Get-Volume {[pscustomobject]@{DriveLetter=$env:SystemDrive[0];UniqueId='fixture';HealthStatus='Healthy';FileSystem='NTFS';SizeRemaining=100GB;Size=200GB}}
 function Get-AuthenticodeSignature {[pscustomobject]@{Status='Valid';SignerCertificate=@{Subject='O=Microsoft Corporation,'}}}
 function Test-Path {param($LiteralPath) $LiteralPath -like '*install.wim'}
-function Get-WindowsImage {[pscustomobject]@{ImageIndex=6;Architecture=9;ImageName='Windows 11 Pro';InstallationType='Client';Build=22631;EditionId='Professional';Languages=@('en-US');DefaultLanguageIndex=0}}
-function Get-ItemProperty { [pscustomobject]@{InstallLanguage='0409';EditionID='Professional';CurrentBuildNumber=22631} }
+function Get-WindowsImage {[pscustomobject]@{ImageIndex=6;Architecture=9;ImageName=$script:edition;InstallationType='Client';Build=$script:mediaBuild;EditionId='Professional';Languages=@('en-US');DefaultLanguageIndex=0}}
+function Get-ItemProperty { [pscustomobject]@{InstallLanguage='0409';EditionID='Professional';CurrentBuildNumber=$script:currentBuild} }
 function Get-Item { [pscustomobject]@{VersionInfo=@{OriginalFilename='setup.exe'};Length=9} }
 function Get-FileHash {param($InputStream,$LiteralPath) [pscustomobject]@{Hash=if($LiteralPath){$script:backupHash}else{'A'*64}}}
 function Get-Partition {param($DriveLetter) $boot=$DriveLetter -eq $env:SystemDrive[0];[pscustomobject]@{DiskNumber=if($boot){1}else{2};IsBoot=$boot;Size=200000000;Offset=1048576;Guid=if($boot){'os'}else{'backup'}}}
@@ -52,6 +52,9 @@ $guard=@{Mode='Clean';License=$true;Hash='A'*64;Drive='T:';External='ext';Target
 $iso=Join-Path $base ('obj\mock-'+[guid]::NewGuid().ToString('N')+'.iso')
 [IO.File]::WriteAllText($iso,'not executable')
 try{
+    $script:currentBuild=22631
+    $script:mediaBuild=22631
+    $script:edition='Windows 11 Pro'
     $script:style='MBR'
     $guard.Volume='MBR|1234|demo|1048576|200000000'
     $null=Get-HBSystemPair $guard
@@ -82,5 +85,15 @@ try{
     $script:mockExit=[int]0xC1900204
     Reject-HBTest {& $mediaScript stage $iso $guard.Hash 6 '' $guard}
     if($events.Count -ne 2 -or $events[1] -notmatch '^/Auto Upgrade '){throw 'Unexpected fallback'}
+    $script:currentBuild=19045
+    $script:mediaBuild=19041
+    $script:edition='Windows 10 Pro'
+    $script:mockExit=[int]0xC1900210
+    $events.Clear()
+    $code=& $mediaScript scan $iso $guard.Hash 6 '' $guard
+    if($code -ne 'C1900210' -or $events.Count -ne 1 -or $events[0] -notmatch 'Upgrade .*ScanOnly'){throw 'Windows 10 baseline'}
+    $script:currentBuild=22631
+    Reject-HBTest {& $mediaScript scan $iso $guard.Hash 6 '' $guard}
+    if($events.Count -ne 1){throw 'Allowed Windows 11 downgrade'}
     'Setup mocks OK, ISO and backup changes rejected, no upgrade fallback'
 }finally{[IO.File]::Delete($iso)}

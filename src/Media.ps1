@@ -82,7 +82,10 @@ try{
         $lang=(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\Language').InstallLanguage
         $locale=[cultureinfo]::GetCultureInfo([Convert]::ToInt32($lang,16)).Name
         if(!$info.Languages.Count -or $info.DefaultLanguageIndex -ge $info.Languages.Count){throw 'Không xác minh được ngôn ngữ'}
-        if($info.EditionId -ne $os.EditionID -or $info.Build -lt [int]$os.CurrentBuildNumber -or $info.Languages[$info.DefaultLanguageIndex] -ne $locale -or ([int]$info.Build -ge 22000) -ne ([int]$os.CurrentBuildNumber -ge 22000)){throw "Cần ISO cùng đời Windows, edition $($os.EditionID), ngôn ngữ $locale và build tương thích"}
+        # 22H2 media may report the shared 19041 servicing baseline. Setup must approve the migration.
+        $current=[int]$os.CurrentBuildNumber
+        $sameBase=($info.Build -eq 19041 -and $current -ge 19041 -and $current -le 19045)
+        if($info.EditionId -ne $os.EditionID -or (!$sameBase -and $info.Build -lt $current) -or $info.Languages[$info.DefaultLanguageIndex] -ne $locale -or ([int]$info.Build -ge 22000) -ne ([int]$os.CurrentBuildNumber -ge 22000)){throw "Cần ISO cùng đời Windows, edition $($os.EditionID), ngôn ngữ $locale và build tương thích"}
     }
     if((Get-Item -LiteralPath $setup).VersionInfo.OriginalFilename -notmatch '^setup\.exe$'){throw 'Không xác minh được Windows Setup'}
     $scan=$action -eq 'scan'
